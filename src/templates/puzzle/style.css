@@ -1,0 +1,41 @@
+.puzzle {
+  background:
+    linear-gradient(#7585cf20 1px, transparent 1px),
+    linear-gradient(90deg, #7585cf20 1px, transparent 1px), #e2eaff;
+  background-size: 28px 28px;
+}
+.puzzle h1 {
+  font: bold clamp(38px, 5vw, 72px)/1 "Plus Jakarta Sans Variable";
+  letter-spacing: -0.07em;
+}
+.tiles {
+  width: min(100%, 415px);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  background: white;
+  padding: 8px;
+  border-radius: 17px;
+  box-shadow:
+    0 12px #637fcd,
+    0 25px 40px #15328330;
+  margin-bottom: 16px;
+}
+.tiles button {
+  border: none;
+  border-radius: 8px;
+  background-size: 300% 300%;
+  aspect-ratio: 1;
+  padding: 0;
+  touch-action: none;
+  cursor: grab;
+}
+.tiles button[aria-pressed="true"] {
+  outline: 4px solid #ffdf38;
+  scale: 0.9;
+}
+.tiles span {
+  background: white;
+  border-radius: 20px;
+  padding: 4px 10px;
+}

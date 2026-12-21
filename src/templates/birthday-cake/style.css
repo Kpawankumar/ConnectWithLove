@@ -1,0 +1,111 @@
+.birthday-cake {
+  background: #120e21;
+  transition: background 0.8s;
+}
+.birthday-cake:has(.lit) {
+  background: radial-gradient(ellipse at 50% 10%, #974e50, #361934 76%);
+}
+.party h1 {
+  font-family: var(--hand);
+  font-weight: 500;
+}
+.garland {
+  position: absolute;
+  top: 48px;
+  width: 100%;
+  border-bottom: 2px solid #59422d;
+  border-radius: 50%;
+  display: flex;
+  justify-content: space-around;
+  height: 40px;
+}
+.garland i {
+  align-self: flex-end;
+  translate: 0 70%;
+  background: #54444b;
+  width: 15px;
+  height: 21px;
+  border-radius: 50%;
+}
+.lit .garland i {
+  background: #fff7bd;
+  box-shadow: 0 0 20px 6px #ffb347;
+}
+.bulb {
+  font: 120px/1 Georgia;
+  text-shadow: 0 0 40px #ffca58;
+}
+.layercake {
+  position: relative;
+  width: min(245px, 89%);
+  height: 142px;
+  margin: 90px 0 38px;
+  border-radius: 50%/15%;
+  background: linear-gradient(
+    #fc90a0 38%,
+    #fff0c7 38% 46%,
+    #ad4d40 46% 63%,
+    #ffe2ad 63% 71%,
+    #e77c7d 71%
+  );
+  box-shadow:
+    0 14px ivory,
+    0 22px #bd8d7e,
+    0 32px 28px #0004;
+  animation: bloom 0.8s;
+}
+.layercake:before {
+  content: "";
+  position: absolute;
+  inset: 0 0 68%;
+  background:
+    radial-gradient(#ff7d81 2px, transparent 3px) 0 0/23px 17px,
+    #ffedde;
+  border-radius: 50%;
+  box-shadow: 0 8px #ffbfbe;
+}
+.layercake div {
+  display: flex;
+  justify-content: space-evenly;
+  translate: 0 -38px;
+}
+.layercake i {
+  width: 11px;
+  height: 60px;
+  background: repeating-linear-gradient(45deg, #fc668a 0 7px, #ffedcf 7px 14px);
+}
+.layercake b {
+  display: block;
+  width: 16px;
+  height: 27px;
+  border-radius: 90% 0 65% 50%;
+  background: #fff59a;
+  translate: -3px -30px;
+  rotate: -25deg;
+  box-shadow: 0 0 24px 10px #ff9723;
+  animation: candleFlicker 0.36s alternate infinite;
+}
+.layercake em {
+  position: absolute;
+  inset: 10% 0 0 61%;
+  background: linear-gradient(
+    #ffdedd 28%,
+    #b66245 28% 47%,
+    #fff1d2 47% 58%,
+    #ed918d 58%
+  );
+  clip-path: polygon(0 0, 100% 14%, 100% 84%, 0 100%);
+  opacity: 0;
+  transition: 0.6s;
+}
+.sliced em {
+  opacity: 1;
+  translate: 26px 22px;
+  rotate: 10deg;
+}
+@keyframes candleFlicker {
+  to {
+    scale: 0.85 1.14;
+    rotate: -19deg;
+  }
+}

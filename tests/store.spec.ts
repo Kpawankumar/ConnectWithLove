@@ -42,9 +42,9 @@ for (const width of [360, 390, 768, 1440]) {
     await search.clear();
     if (width < 1180) await button("Filters").click();
     for (const [label, val] of [
-      ["All occasions", "Birthday"],
+      ["All occasions", "Love"],
       ["Any price", "49"],
-      ["Gift type", "Card"],
+      ["Gift type", "Letter"],
       ["Sort by", "Newest"],
     ]) {
       await page.getByRole("combobox", { name: label }).selectOption(val);
@@ -64,7 +64,8 @@ for (const width of [360, 390, 768, 1440]) {
     await page.locator("input[type=file]").setInputFiles("public/photo1.webp");
     await button("Preview gift").click();
     await expect(page.getByText("For Asha")).toBeVisible();
-    await button("Tap to open").click();
+    await button("Break wax seal").click();
+    await button("Read letter").click();
     await expect(page.getByText("Happy birthday Asha!")).toBeVisible();
     await fits();
     await button("Edit").click();
@@ -125,16 +126,20 @@ test("Reduced motion and accessibility", async ({ page }) => {
 test("Occasion links, albums, clearing and price order", async ({ page }) => {
   await page.goto("/");
   await page.locator("#occasions").getByText("Anniversary").click();
-  await expect(page.locator("article")).toHaveCount(2);
-  await page.locator("article").first().getByText("Live Demo").click();
-  await page.getByRole("button", { name: "Tap to open" }).click();
-  await page.getByRole("button", { name: "Next memory" }).click();
+  await expect(page.locator("article")).toHaveCount(4);
+  await page
+    .locator("article")
+    .filter({ hasText: "Our Love Story" })
+    .getByText("Live Demo")
+    .click();
+  await page.getByText("Follow our story").click();
+  await page.getByRole("button", { name: "Next photo" }).click();
   await expect(page.getByText(/Another year of reaching/)).toBeVisible();
   await page.goto("/templates?price=49");
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(page.locator("article")).toHaveCount(15);
   await page.getByLabel("Sort by").selectOption("Price: high to low");
-  await expect(page.locator("article strong").first()).toHaveText("₹299");
+  await expect(page.locator("article strong").first()).toHaveText("₹499");
   await page.getByLabel("Sort by").selectOption("Price: low to high");
   await expect(page.locator("article strong").first()).toHaveText("₹49");
   await page.goto("/faq");

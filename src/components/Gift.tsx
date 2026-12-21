@@ -3,8 +3,8 @@ import Image from "next/image";
 import { Heart, Music2, Pause, MailOpen, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { products, type Product } from "@/data/products";
-function Music({ hero }: { hero: boolean }) {
+import { products } from "@/data/products";
+function Music() {
   const audio = useRef<AudioContext | null>(null);
   const [playing, set] = useState(false);
   useEffect(
@@ -47,107 +47,61 @@ function Music({ hero }: { hero: boolean }) {
   }
   return (
     <button
-      className={hero ? "sound" : "music"}
+      className="sound"
       onClick={toggle}
       aria-label={playing ? "Stop music" : "Play music"}
       aria-pressed={playing}
     >
       {playing ? <Pause size={17} /> : <Music2 size={17} />}{" "}
-      {hero && (
-        <span aria-hidden="true">
-          {[8, 16, 24, 13, 20, 10, 26, 16, 9, 18, 12, 6].map((h, i) => (
-            <i key={i} style={{ height: h, animationDelay: i * 0.07 + "s" }} />
-          ))}
-        </span>
-      )}
+      <span aria-hidden="true">
+        {[8, 16, 24, 13, 20, 10, 26, 16, 9, 18, 12, 6].map((h, i) => (
+          <i key={i} style={{ height: h, animationDelay: i * 0.07 + "s" }} />
+        ))}
+      </span>
     </button>
   );
 }
-export function GiftPreview({
-  product: p = products[0],
-  name,
-  message,
-  photos = [],
-  hero = false,
-}: {
-  product?: Product;
-  name?: string;
-  message?: string;
-  photos?: string[];
-  hero?: boolean;
-}) {
-  const [step, set] = useState(0);
-  const reduced = useReducedMotion();
-  const pictures = photos.length
-    ? photos
-    : p.type === "Album"
-      ? Array.from(new Set([p.thumbnail, "/photo3.webp", "/photo1.webp"]))
-      : [p.thumbnail];
-  const last = step === pictures.length;
+function GiftPreview() {
+  const [open, set] = useState(false);
+  const reduced = useReducedMotion(),
+    p = products[0];
   return (
     <div
-      className={hero ? "phone" : "gift"}
-      style={{ background: "linear-gradient(155deg,#fffaf5," + p.color + ")" }}
+      className="phone"
+      style={{ background: "linear-gradient(155deg,#fffaf5,#ffe0e5)" }}
     >
-      {p.musicSupport && <Music hero={hero} />}
+      <Music />
       <motion.div
         className="screen"
-        key={step}
-        initial={step && !reduced ? { opacity: 0, y: 10 } : false}
+        key={String(open)}
+        initial={open && !reduced ? { opacity: 0, y: 10 } : false}
         animate={{ opacity: 1, y: 0 }}
       >
-        {!step ? (
+        {open ? (
+          <p aria-live="polite">{p.message}</p>
+        ) : (
           <>
             <Heart className="pink" fill="currentColor" size={20} />
-            <b>{name ? "For " + name : hero ? "For my love" : p.name}</b>
+            <b>For my love</b>
             <div className="snap">
               <Image
-                src={pictures[0]}
-                unoptimized={!!photos.length}
+                src={p.demo.photos[0]}
                 alt=""
                 width={320}
                 height={320}
-                priority={hero}
+                priority
               />
               <Heart size={17} fill="currentColor" />
             </div>
-            <span>
-              {hero
-                ? "A little surprise for you"
-                : p.type === "Letter"
-                  ? "A letter just for you"
-                  : "A little something for you"}
-            </span>
-          </>
-        ) : (
-          <>
-            {p.type === "Album" && (
-              <Image
-                className="memory"
-                width={300}
-                height={300}
-                alt={"Memory " + step}
-                unoptimized={!!photos.length}
-                src={pictures[step - 1]}
-              />
-            )}
-            {last ? (
-              <p aria-live="polite">{message || p.message}</p>
-            ) : (
-              <span>
-                Memory {step} of {pictures.length}
-              </span>
-            )}
+            <span>A little surprise for you</span>
           </>
         )}
-        <button className="btn small" onClick={() => set(last ? 0 : step + 1)}>
-          {last ? (
+        <button className="btn small" onClick={() => set(!open)}>
+          {open ? (
             <>
               <RotateCcw size={15} />
               Replay
             </>
-          ) : step ? (
-            "Next memory"
           ) : (
             <>
               Tap to open <MailOpen size={15} />
@@ -192,7 +146,7 @@ export function Stage() {
         <div className="stars" aria-hidden>
           ✦
         </div>
-        <GiftPreview hero />
+        <GiftPreview />
       </div>
     </div>
   );

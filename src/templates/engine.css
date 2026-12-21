@@ -1,0 +1,225 @@
+body:has(.world) > :is(.notice, header, footer) {
+  display: none;
+}
+body:has(.world) .enter {
+  animation: none;
+}
+.world {
+  min-height: 100svh;
+  position: relative;
+  text-align: center;
+  overflow: clip;
+  background: var(--paper);
+  color: var(--pen);
+  overflow-wrap: anywhere;
+  isolation: isolate;
+}
+.world p,
+.world strong,
+.world a,
+.world em,
+.world small {
+  color: inherit;
+}
+.world p {
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+.world h1,
+.world h2,
+.world h3 {
+  margin: 0;
+  text-wrap: balance;
+}
+.world h1 {
+  font-size: clamp(38px, 6.6vw, 80px);
+}
+.world h2 {
+  font-size: clamp(31px, 5vw, 54px);
+}
+.world :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+.world button,
+.world .controls a,
+.world .action {
+  min-height: 44px;
+  padding: 12px 21px;
+  border: 1px solid;
+  border-radius: 40px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  transition: transform 0.2s;
+}
+.world button:hover,
+.world .action:hover {
+  transform: translateY(-2px);
+}
+.world button.primary {
+  color: var(--paper);
+  background: var(--pen);
+  border-color: var(--pen);
+  box-shadow: 0 8px 28px #0001;
+}
+.world .controls {
+  position: sticky;
+  z-index: 12;
+  top: 8px;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: 98%;
+  flex-wrap: wrap;
+  border-radius: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fffdf6f5;
+  color: #41323c;
+  box-shadow: 0 3px 25px #130f2918;
+}
+.world .controls :is(button, a) {
+  border: none;
+  display: grid;
+  place-items: center;
+  padding: 0 10px;
+  min-width: 40px;
+  font-size: 12px;
+}
+.controls svg {
+  width: 18px;
+}
+.world audio[controls] {
+  margin: 16px auto 0;
+  max-width: 95%;
+}
+.experience {
+  display: grid;
+  place-items: center;
+  min-height: calc(100svh - 44px);
+  padding: 44px 20px;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+.experience > * {
+  max-width: 100%;
+  min-width: 0;
+  animation: bloom 0.65s ease-out;
+}
+.world .flow,
+.dedication,
+.reel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: min(100%, 680px);
+}
+.world .flow > *,
+.dedication > * {
+  max-width: 100%;
+  min-width: 0;
+}
+.world .flow > button {
+  overflow-wrap: anywhere;
+}
+.world .inline,
+.countdown {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.world .eyebrow,
+.countdown span {
+  font:
+    700 11px/1.6 "Plus Jakarta Sans Variable",
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.23em;
+}
+.countdown {
+  font: 500 clamp(24px, 6vw, 54px) monospace;
+  gap: clamp(9px, 3vw, 30px);
+}
+.countdown span {
+  display: block;
+  font-size: 10px;
+}
+.world .portrait {
+  width: min(100%, 350px);
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.reel {
+  width: min(100%, 310px);
+  gap: 12px;
+}
+.reel .portrait {
+  border: 9px solid #fff;
+  box-shadow: 0 15px 40px #0002;
+}
+.reel button {
+  width: 44px;
+  padding: 0;
+  font-size: 21px;
+}
+.dedication {
+  animation: bloom 0.7s ease-out;
+  width: min(100%, 530px);
+  padding: clamp(20px, 5vw, 44px);
+  background: #fff1;
+  border: 1px solid;
+  border-radius: 5px;
+}
+.dedication p {
+  font: italic 23px/1.65 var(--serif);
+}
+.dedication div {
+  font: 500 34px var(--hand);
+}
+.burst {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+}
+.burst i {
+  position: absolute;
+  top: -20px;
+  width: 9px;
+  height: 15px;
+  animation: fall 3s ease-in both;
+}
+@keyframes fall {
+  to {
+    transform: translate(6vw, 110vh) rotate(740deg);
+  }
+}
+@keyframes bloom {
+  from {
+    translate: 0 18px;
+  }
+}
+@keyframes sway {
+  to {
+    translate: 0 -12px;
+    rotate: 4deg;
+  }
+}
+@keyframes spinRecord {
+  to {
+    rotate: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .world *,
+  .world *:before,
+  .world *:after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

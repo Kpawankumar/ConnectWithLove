@@ -1,0 +1,38 @@
+.reasons {
+  background: radial-gradient(ellipse at top, #fff4f8, #fac4d2);
+}
+.reasons h1 {
+  font-family: var(--hand);
+  rotate: -4deg;
+}
+.reasons progress {
+  accent-color: var(--pen);
+  height: 7px;
+}
+.reasons .reason {
+  margin: 18px 0;
+  width: min(75%, 270px);
+  min-height: 312px;
+  font: 80px var(--serif);
+  background: repeating-linear-gradient(45deg, #9d2049 0 8px, #a72b51 8px 11px);
+  border: 10px double white;
+  border-radius: 20px;
+  color: white;
+  box-shadow:
+    8px 8px white,
+    14px 15px #e86f96,
+    0 16px 32px #85173f33;
+  rotate: -5deg;
+}
+.reasons .front {
+  background: ivory;
+  color: var(--pen);
+  font: italic 26px var(--serif);
+  animation: flip 0.45s;
+  rotate: 3deg;
+}
+@keyframes flip {
+  from {
+    transform: perspective(600px) rotateY(90deg);
+  }
+}

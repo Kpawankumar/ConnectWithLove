@@ -1,0 +1,45 @@
+.playlist {
+  background: radial-gradient(circle at 50% 28%, #843849, #1c182b 66%);
+}
+.playlist h1 {
+  font: 750 clamp(26px, 4vw, 42px) "Plus Jakarta Sans Variable";
+  letter-spacing: -0.05em;
+}
+.sleeve {
+  position: relative;
+  width: min(72%, 310px);
+  translate: -11%;
+  margin: 26px 0;
+  isolation: isolate;
+}
+.sleeve:before {
+  content: "";
+  position: absolute;
+  inset: 2% -25% 2% 29%;
+  background:
+    radial-gradient(circle, #19171d 3%, #ffb79f 3% 25%, transparent 25%),
+    repeating-radial-gradient(#111 0 2px, #242424 3px 4px);
+  border-radius: 50%;
+  z-index: -1;
+  box-shadow: 0 8px 22px #0005;
+}
+.sleeve:after {
+  content: "✶";
+  position: absolute;
+  right: -17%;
+  top: 38%;
+  font-size: 33px;
+}
+.spinning:before {
+  animation: spinRecord 4s linear infinite;
+  background: conic-gradient(#111, #555, #111, #333, #111);
+}
+.sleeve img {
+  box-shadow: 5px 16px 46px #0007;
+  border-radius: 6px;
+}
+.playlist input {
+  width: min(94%, 380px);
+  padding: 0;
+  accent-color: #ffb79f;
+}

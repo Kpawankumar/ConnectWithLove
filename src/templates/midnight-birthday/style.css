@@ -1,0 +1,77 @@
+.midnight-birthday {
+  background:
+    radial-gradient(ellipse at bottom, #833f83, transparent 70%),
+    radial-gradient(#fffb 1px, transparent 1px) 0 0/63px 71px,
+    #1b143e;
+}
+.midnight-birthday h1 {
+  color: white;
+  font-style: italic;
+}
+.moon {
+  font: 100px/1 Georgia;
+  rotate: -25deg;
+  text-shadow: 0 0 50px gold;
+}
+.balloons {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+}
+.balloons i {
+  position: absolute;
+  top: 18%;
+  left: 6%;
+  width: clamp(41px, 9vw, 124px);
+  aspect-ratio: 0.8;
+  border-radius: 50% 50% 49% 49%;
+  background: radial-gradient(
+    circle at 28% 24%,
+    white,
+    #ff94ab 11%,
+    #ae326f 72%
+  );
+  animation: sway 2s alternate infinite ease-in-out;
+}
+.balloons i:after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  height: 150px;
+  border-left: 1px solid #fff6;
+}
+.balloons i:nth-child(even) {
+  left: auto;
+  right: 5%;
+  top: 60%;
+}
+.balloons i:nth-child(3),
+.balloons i:nth-child(4) {
+  top: 40%;
+  scale: 0.67;
+  filter: hue-rotate(260deg);
+  translate: 45%;
+}
+.balloons i:nth-child(5) {
+  top: 70%;
+  left: 12%;
+  filter: hue-rotate(65deg);
+}
+.balloons i:last-child {
+  top: 12%;
+  right: 11%;
+  filter: hue-rotate(65deg);
+}
+@media (max-width: 760px) {
+  .balloons {
+    opacity: 0.4;
+  }
+  .balloons i:nth-child(odd) {
+    left: -2%;
+  }
+  .balloons i:nth-child(even) {
+    right: -2%;
+  }
+}

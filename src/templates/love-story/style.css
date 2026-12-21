@@ -1,0 +1,60 @@
+.love-story {
+  background: linear-gradient(#ffe4d5, #fffbef, #ffded7);
+}
+.love-story .flow {
+  padding-block: 8vh;
+}
+.love-story h1 em {
+  font: normal 1.4em var(--hand);
+}
+.pathway {
+  isolation: isolate;
+  position: relative;
+  width: 100%;
+  margin: 32px 0;
+}
+.pathway:before {
+  content: "";
+  z-index: -1;
+  position: absolute;
+  left: 50%;
+  height: 100%;
+  border-left: 2px dashed;
+  transform-origin: top;
+  animation: grow 2s both;
+}
+@keyframes grow {
+  from {
+    scale: 1 0;
+  }
+}
+.pathway > div {
+  display: flex;
+  align-items: center;
+  gap: 12%;
+  padding: 45px 0;
+}
+.pathway > div:nth-child(even) {
+  flex-direction: row-reverse;
+}
+.pathway > div > * {
+  width: 44%;
+}
+.pathway .portrait {
+  border-radius: 50% 50% 10px 10px;
+}
+.pathway h2 {
+  font-size: clamp(24px, 4vw, 38px);
+  margin: 12px 0;
+}
+@media (max-width: 530px) {
+  .pathway > div:nth-child(n) {
+    flex-direction: column;
+    gap: 18px;
+  }
+  .pathway > div > * {
+    width: 85%;
+    background: #fff8ef;
+    padding: 15px;
+  }
+}

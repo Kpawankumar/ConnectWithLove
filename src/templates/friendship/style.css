@@ -1,0 +1,36 @@
+.friendship {
+  background:
+    radial-gradient(#45339926 2px, transparent 2px) 0 0/17px 17px,
+    #fff080;
+}
+.friendship h1,
+.friendship h2 {
+  font: 900 clamp(36px, 7vw, 80px)/1 "Plus Jakarta Sans Variable";
+  letter-spacing: -0.065em;
+}
+.friendship .flow button {
+  background: #fffdf4;
+  border: 3px solid;
+  box-shadow: 4px 5px var(--pen);
+  border-radius: 13px;
+}
+.smiley {
+  font: 180px/1 Georgia;
+  rotate: -13deg;
+  animation: sway 1.5s infinite alternate;
+  color: #e12a53;
+}
+.friendship .reel {
+  rotate: 3deg;
+}
+.certificate {
+  background: #fffdf4;
+  border: 9px double;
+  padding: 32px;
+  rotate: -3deg;
+  box-shadow: 8px 10px #ee7895;
+}
+.certificate h2 {
+  margin: 20px 0;
+  font-family: var(--hand);
+}

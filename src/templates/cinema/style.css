@@ -1,0 +1,91 @@
+.cinema {
+  background: radial-gradient(ellipse at top, #593929, transparent 64%), #111;
+}
+.premiere:before,
+.premiere:after {
+  content: "";
+  height: 1px;
+  width: 80%;
+  background: linear-gradient(90deg, transparent, #f5c99c, transparent);
+  margin: 20px;
+}
+.premiere h1 {
+  font: 400 clamp(30px, 9vw, 135px)/1.4 Georgia;
+  letter-spacing: 0.13em;
+  color: #ffdfb6;
+  animation: premiere 1.2s both;
+}
+@keyframes premiere {
+  from {
+    filter: blur(16px);
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+.cinema .flow {
+  width: min(100%, 1100px);
+}
+.cinema .viewer,
+.posters button {
+  border: none;
+  border-radius: 0;
+  padding: 8px;
+  max-width: 185px;
+  overflow-wrap: anywhere;
+  letter-spacing: 0.1em;
+}
+.viewer img {
+  border-radius: 50%;
+  margin-bottom: 18px;
+}
+.posters {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  justify-items: center;
+  gap: 16px;
+}
+.posters .portrait {
+  aspect-ratio: 2/3;
+  margin-bottom: 14px;
+}
+.cinema .film {
+  position: relative;
+  width: 100%;
+  min-height: calc(100svh - 140px);
+  display: grid;
+  align-items: end;
+  color: white;
+}
+.film .portrait {
+  position: absolute;
+  inset: -44px -20px;
+  max-width: none;
+  width: calc(100% + 40px);
+  height: calc(100% + 88px);
+  animation: roll 1.4s;
+  object-position: center 35%;
+}
+@keyframes roll {
+  from {
+    opacity: 0.2;
+    scale: 1.09;
+  }
+}
+.film > div {
+  z-index: 1;
+  padding: 80px 20px 30px;
+  background: linear-gradient(transparent, #000e);
+  margin: 0 -20px -44px;
+  min-width: 0;
+}
+.film input {
+  display: block;
+  margin: 18px auto;
+  width: min(90%, 520px);
+  padding: 0;
+  accent-color: #ffdd94;
+}
+.film h2 {
+  margin: 16px 0;
+}

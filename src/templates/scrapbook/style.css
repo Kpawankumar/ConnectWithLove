@@ -1,0 +1,59 @@
+.scrapbook {
+  background:
+    repeating-linear-gradient(45deg, #95582909 0 2px, transparent 2px 8px),
+    #e6c9a4;
+}
+.book {
+  width: min(96%, 460px);
+  padding: 36px 9%;
+  background: repeating-linear-gradient(#fffae9 0 26px, #dbcbb4 27px);
+  box-shadow:
+    -11px 0 #743d28,
+    4px 4px ivory,
+    8px 8px #ac6643,
+    0 22px 40px #78331144;
+  rotate: 2deg;
+  touch-action: pan-y;
+}
+.book figure {
+  padding: 12px 12px 24px;
+  background: white;
+  box-shadow: 0 8px 28px #41281936;
+  font: 500 30px/1.1 var(--hand);
+  rotate: -6deg;
+  transform-origin: left;
+  animation: turn 0.65s;
+}
+.book figure:before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 30%;
+  width: 40%;
+  height: 26px;
+  background: #e9bd77aa;
+  rotate: 8deg;
+}
+.book figcaption {
+  padding-top: 18px;
+}
+@keyframes turn {
+  from {
+    transform: perspective(900px) rotateY(-96deg);
+  }
+}
+.book:has(.dedication) {
+  rotate: 0deg;
+  padding: 26px 5%;
+}
+.book .dedication {
+  border: none;
+  padding: 0;
+}
+.book .dedication p {
+  font: 500 24px/27px var(--hand);
+}
+.book figcaption {
+  max-height: 8em;
+  overflow: auto;
+}

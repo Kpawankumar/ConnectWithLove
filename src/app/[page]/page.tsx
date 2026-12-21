@@ -101,7 +101,7 @@ const pages: Record<string, { title: string; content: React.ReactNode }> = {
     content: (
       <p>
         Live demos open immediately on your device. No gift is sent from a
-        preview. We plan to provide a shareable link and QR code with 30 days of
+        preview. We plan to provide a shareable link and QR code with 7 to 180 days of
         access. Timing and validity will be confirmed before checkout.
       </p>
     ),

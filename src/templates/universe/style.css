@@ -1,0 +1,77 @@
+.universe {
+  background:
+    radial-gradient(ellipse at 15% 35%, #382557, transparent 48%),
+    radial-gradient(#fff9 1px, transparent 1px) 0 0/67px 47px,
+    radial-gradient(#e9aaff88 1px, transparent 1px) 0 0/31px 39px,
+    #0b112b;
+}
+.universe h1 {
+  font-weight: 400;
+  color: white;
+}
+.orbit {
+  position: relative;
+  width: min(100%, 420px);
+  aspect-ratio: 1;
+}
+.orbit i,
+.orbit:before {
+  content: "";
+  position: absolute;
+  top: 25%;
+  left: 18%;
+  width: 18%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(30deg, #572c89, #ffb2a7);
+  animation: sway 3s alternate infinite;
+}
+.orbit i:after {
+  content: "";
+  position: absolute;
+  inset: 36% -33%;
+  border: 3px solid #ffd1bf;
+  border-radius: 50%;
+  rotate: -25deg;
+}
+.orbit:before {
+  left: 70%;
+  top: 56%;
+  width: 9%;
+  background: linear-gradient(#baf4ff, #5473a9);
+}
+.orbit button {
+  position: absolute;
+  translate: -50% -50%;
+  width: 46px;
+  padding: 0;
+  border: none;
+  color: white;
+  font-size: 32px;
+  text-shadow:
+    0 0 12px #81bdff,
+    0 0 25px white;
+}
+.orbit button[aria-pressed="true"] {
+  color: gold;
+}
+.universe dialog {
+  margin: auto;
+  max-width: 90%;
+  background: #1f2643;
+  color: white;
+  border-radius: 16px;
+  padding: 16px;
+}
+.universe dialog p {
+  margin: 16px 0;
+}
+.universe dialog::backdrop {
+  background: #030922ae;
+}
+@media (max-width: 480px) {
+  .orbit i,
+  .orbit:before {
+    animation: none;
+  }
+}

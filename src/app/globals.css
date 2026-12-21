@@ -252,8 +252,6 @@ p {
 .envelope,
 .sound,
 .sound span,
-.gift,
-.music,
 .favorite {
   display: flex;
   align-items: center;
@@ -395,8 +393,7 @@ p {
   text-align: center;
   overflow-wrap: anywhere;
 }
-.screen b,
-.art b {
+.screen b {
   font: 500 36px/1 var(--hand);
   color: #8e3049;
 }
@@ -420,8 +417,7 @@ p {
   margin: 7px auto 3px;
   color: #ed5b77;
 }
-.snap img,
-.memory {
+.snap img {
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
@@ -435,8 +431,7 @@ p {
   font-size: 15px;
 }
 .sound,
-.favorite,
-.music {
+.favorite {
   position: absolute;
   border-radius: 50px;
   background: white;
@@ -470,19 +465,6 @@ p {
     transform: scaleY(0.35);
   }
 }
-.gift {
-  width: min(100%, 390px);
-  min-height: 490px;
-  border-radius: 26px;
-  position: relative;
-  margin: auto;
-  padding: 32px 12px;
-}
-.memory {
-  width: 80%;
-  border: 8px solid white;
-}
-.music,
 .favorite {
   top: 12px;
   right: 12px;
@@ -563,27 +545,16 @@ article .art {
   border-radius: 0;
 }
 .art a {
-  height: 290px;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 15px;
+  display: block;
+  overflow: hidden;
 }
 .art img {
-  width: 180px;
-  border: 9px solid white;
-  box-shadow: 0 6px 18px #4d272b29;
-  transform: rotate(-6deg);
+  width: 100%;
+  aspect-ratio: 600/520;
+  object-fit: cover;
 }
-.Card img {
-  border-radius: 50%;
-  transform: none;
-}
-.Album img {
-  transform: rotate(5deg);
-  box-shadow:
-    -6px 6px white,
-    -12px 12px #ac795a4d;
+.art a:hover img {
+  transform: scale(1.035);
 }
 .info {
   padding: 22px;

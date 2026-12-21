@@ -72,7 +72,7 @@ const faq = [
   ],
   [
     "Can I include music?",
-    "Look for the music player feature. Tap the music note to hear the sample melody. Song uploads aren’t available yet.",
+    "Tap Play music to hear the sample melody. Song uploads aren’t available yet.",
   ],
   [
     "Are my memories private?",
@@ -80,7 +80,7 @@ const faq = [
   ],
   [
     "How long is a gift valid?",
-    "We plan to keep gift links active for 30 days. Local previews disappear when you leave or reload.",
+    "Planned validity ranges from 7 to 180 days. See each design for details. Local previews disappear when you leave or reload.",
   ],
   [
     "Can I edit a gift?",

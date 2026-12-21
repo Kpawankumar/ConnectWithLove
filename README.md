@@ -6,7 +6,7 @@ A mobile-first digital gift shop built with Next.js App Router, React and strict
 
 Use Node 24 and npm. Run `npm ci`, then `npm run dev`. Open [localhost](http://localhost:3000). The optional `NEXT_PUBLIC_CONTACT_EMAIL` override goes in .env.local. Restart the server after changing it.
 
-Try the phone, browse /templates, heart a design and open /wishlist. On a design page enter a name and note, select a local photo, then preview and edit. Leaving discards your draft. Contact forms prepare mailto links. Only the visitor can send email.
+Try the phone, browse /templates, heart a design and open /wishlist. Open a design, choose Customize, enter a name and note, select local photos, then preview and edit. All 15 gifts support live demos. See [adding a template](docs/ADDING_A_TEMPLATE.md), [sources](docs/TEMPLATE_SOURCES.md) and [licenses](docs/ASSET_LICENSES.md). Leaving discards your draft. Contact forms prepare mailto links. Only the visitor can send email.
 
 ## Verify
 

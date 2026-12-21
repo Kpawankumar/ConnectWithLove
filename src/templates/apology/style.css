@@ -1,0 +1,27 @@
+.apology {
+  background: linear-gradient(#fffdef, #d8ebdf);
+}
+.apology h1 {
+  font-weight: 450;
+  font-style: italic;
+}
+.sprout {
+  width: min(50%, 235px);
+}
+.sprout path:nth-of-type(2) {
+  transform-origin: center;
+  animation: sway 3s ease-in-out alternate infinite;
+}
+.apology .dedication {
+  border: none;
+}
+.apology details {
+  border: none;
+}
+.apology summary {
+  padding-bottom: 16px;
+}
+.apology button[aria-pressed="true"] {
+  background: var(--pen);
+  color: var(--paper);
+}

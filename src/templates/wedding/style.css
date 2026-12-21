@@ -1,0 +1,39 @@
+.wedding {
+  background:
+    repeating-linear-gradient(90deg, #9c7a3d06 0 3px, transparent 3px 7px),
+    #fffaee;
+}
+.invitation {
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+  width: min(580px, 98%);
+  border: 6px double #be9851;
+  border-radius: 49% 49% 6px 6px / 32% 32% 6px 6px;
+  padding: 39px 18px;
+  box-shadow: 0 13px 50px #9a62231c;
+  background: ivory;
+}
+.invitation img {
+  mix-blend-mode: multiply;
+  width: min(40%, 145px);
+}
+.invitation h1 {
+  font-weight: 400;
+  font-style: italic;
+  font-size: clamp(36px, 6vw, 66px);
+  min-width: 0;
+}
+.invitation em {
+  display: block;
+  font: 46px var(--hand);
+  color: #a47433;
+}
+.wedding .flow > div:not(.invitation) {
+  animation: bloom 0.9s;
+}
+.wedding input,
+.wedding select {
+  max-width: 100%;
+  margin: auto;
+}

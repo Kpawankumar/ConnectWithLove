@@ -1,0 +1,103 @@
+.secret-letter {
+  background: radial-gradient(ellipse, #fff8e5, #edc6ac);
+}
+.secret-letter h1,
+.secret-letter .dedication p {
+  font: 500 clamp(32px, 6vw, 63px)/1.18 var(--hand);
+}
+.secret-letter .dedication {
+  background: repeating-linear-gradient(#fffbed 0 39px, #eadbc3 39px 40px);
+  box-shadow: 0 20px 50px #73351c24;
+  rotate: 0deg;
+}
+.secret-letter .dedication p {
+  font-size: 30px;
+  line-height: 40px;
+  animation: write 2.4s both;
+}
+.secret-letter .mailpiece {
+  position: relative;
+  width: min(95%, 420px);
+  aspect-ratio: 1.65;
+  border: none;
+  margin: 46px 0 22px;
+  background: #cb867c;
+  border-radius: 6px;
+  box-shadow: 0 20px 35px #813b353b;
+  isolation: isolate;
+  rotate: -5deg;
+}
+.mailpiece:before,
+.mailpiece:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #ffc5ae;
+  clip-path: polygon(0 0, 50% 60%, 100% 0, 100% 100%, 0 100%);
+}
+.mailpiece:after {
+  background: linear-gradient(#ffe4c9, #ef9d89);
+  clip-path: polygon(0 0, 100% 0, 50% 65%);
+  transform-origin: top;
+  transition: transform 0.65s;
+}
+.mailpiece b {
+  display: grid;
+  place-items: center;
+  width: 20%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  position: absolute;
+  left: 40%;
+  top: 36%;
+  color: #ffb191;
+  background: radial-gradient(#dc5354, #8d1025);
+  border: 5px double #a72935;
+  box-shadow: 0 5px 9px #42111166;
+  z-index: 3;
+  font-size: 32px;
+}
+.mailpiece:before {
+  z-index: 1;
+}
+.mailpiece:after {
+  z-index: 2;
+}
+.mailpiece span {
+  position: absolute;
+  inset: 8% 9%;
+  background: ivory;
+  overflow: hidden;
+  font: 24px var(--hand);
+  transition: translate 0.7s 0.3s;
+}
+.unsealed:after {
+  transform: rotateX(123deg);
+  z-index: -1;
+}
+.unsealed span {
+  translate: 0 -32%;
+}
+.unsealed b {
+  opacity: 0;
+}
+.secret-letter .pulse {
+  font-size: 80px;
+  animation: beat 0.7s alternate infinite;
+}
+@keyframes beat {
+  to {
+    scale: 1.26;
+  }
+}
+@keyframes write {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.mailpiece b::after {
+  content: "♥";
+}

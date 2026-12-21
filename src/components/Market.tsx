@@ -5,8 +5,8 @@ import Image from "next/image";
 import { useState, useSyncExternalStore } from "react";
 import { useSearchParams, usePathname } from "next/navigation";
 import { Heart, Play, SlidersHorizontal, Search } from "lucide-react";
-import { products, type Product } from "@/data/products";
-import { occasions, site } from "@/config/site";
+import { findProduct, products, type Product } from "@/data/products";
+import { occasions } from "@/config/site";
 import { Sheet } from "./ui/sheet";
 function listen(fn: () => void) {
   window.addEventListener("storage", fn);
@@ -19,7 +19,8 @@ function useSaved() {
     () => "",
   )
     .split(",")
-    .filter(Boolean);
+    .filter(Boolean)
+    .map((s) => findProduct(s)?.slug || s);
 }
 function Favorite({ slug }: { slug: string }) {
   const saved = useSaved(),
@@ -43,12 +44,17 @@ function Favorite({ slug }: { slug: string }) {
     </button>
   );
 }
-export function Artwork({ p }: { p: Product }) {
+export function Artwork({
+  p,
+  href = "/templates/" + p.slug,
+}: {
+  p: Product;
+  href?: string;
+}) {
   return (
-    <div className={"art " + p.type} style={{ backgroundColor: p.color }}>
-      <Link href={"/templates/" + p.slug}>
-        <Image src={p.thumbnail} width={230} height={230} alt={p.name} />
-        <b>{p.name}</b>
+    <div className="art" style={{ backgroundColor: p.color }}>
+      <Link href={href}>
+        <Image src={p.thumbnail} width={600} height={520} alt={p.name} />
       </Link>
       <Favorite slug={p.slug} />
     </div>
@@ -74,10 +80,7 @@ export function Grid({ items }: { items: Product[] }) {
                 <Play size={14} />
                 Live Demo
               </Link>
-              <Link
-                className="btn"
-                href={"/templates/" + p.slug + "#customize"}
-              >
+              <Link className="btn" href={"/customize/" + p.slug}>
                 Customize
               </Link>
             </div>
@@ -115,8 +118,8 @@ export function Market({
   const results = products.filter(
     (p) =>
       (!wishlist || saved.includes(p.slug)) &&
-      (!category || p.category === category) &&
-      (!get("occasion") || p.category === get("occasion")) &&
+      (!category || p.categories.includes(category)) &&
+      (!get("occasion") || p.categories.includes(get("occasion"))) &&
       (!get("price") || p.price <= Number(get("price"))) &&
       (!get("type") || p.type === get("type")) &&
       (p.name + " " + p.description)
@@ -126,7 +129,7 @@ export function Market({
   if (get("sort"))
     results.sort((a, b) =>
       get("sort") === "Newest"
-        ? b.id - a.id
+        ? b.id.localeCompare(a.id)
         : get("sort") === "Price: low to high"
           ? a.price - b.price
           : b.price - a.price,
@@ -154,9 +157,15 @@ export function Market({
       {select(
         "price",
         "Any price",
-        Object.values(site.pricing).slice(0, 4).map(String),
+        Array.from(new Set(products.map((p) => p.price)))
+          .sort((a, b) => a - b)
+          .map(String),
       )}
-      {select("type", "Gift type", ["Album", "Letter", "Card"])}
+      {select(
+        "type",
+        "Gift type",
+        Array.from(new Set(products.map((p) => p.type))),
+      )}
       {select("sort", "Sort by", [
         "Newest",
         "Price: low to high",
