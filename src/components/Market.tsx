@@ -1,0 +1,227 @@
+"use client";
+import { Input } from "./ui/input";
+import Link from "next/link";
+import Image from "next/image";
+import { useState, useSyncExternalStore } from "react";
+import { useSearchParams, usePathname } from "next/navigation";
+import { Heart, Play, SlidersHorizontal, Search } from "lucide-react";
+import { products, type Product } from "@/data/products";
+import { occasions, site } from "@/config/site";
+import { Sheet } from "./ui/sheet";
+function listen(fn: () => void) {
+  window.addEventListener("storage", fn);
+  return () => window.removeEventListener("storage", fn);
+}
+function useSaved() {
+  return useSyncExternalStore(
+    listen,
+    () => localStorage.getItem("cwl-favorites") || "",
+    () => "",
+  )
+    .split(",")
+    .filter(Boolean);
+}
+function Favorite({ slug }: { slug: string }) {
+  const saved = useSaved(),
+    active = saved.includes(slug);
+  return (
+    <button
+      aria-label={active ? "Remove from wishlist" : "Save to wishlist"}
+      aria-pressed={active}
+      className="favorite"
+      onClick={() => {
+        localStorage.setItem(
+          "cwl-favorites",
+          (active ? saved.filter((s) => s !== slug) : [...saved, slug]).join(
+            ",",
+          ),
+        );
+        window.dispatchEvent(new Event("storage"));
+      }}
+    >
+      <Heart size={20} fill={active ? "currentColor" : "none"} />
+    </button>
+  );
+}
+export function Artwork({ p }: { p: Product }) {
+  return (
+    <div className={"art " + p.type} style={{ backgroundColor: p.color }}>
+      <Link href={"/templates/" + p.slug}>
+        <Image src={p.thumbnail} width={230} height={230} alt={p.name} />
+        <b>{p.name}</b>
+      </Link>
+      <Favorite slug={p.slug} />
+    </div>
+  );
+}
+export function Grid({ items }: { items: Product[] }) {
+  return (
+    <div className="grid3">
+      {items.map((p) => (
+        <article key={p.slug}>
+          <Artwork p={p} />
+          <div className="info">
+            <small>
+              {p.category} · {p.type}
+            </small>
+            <h3>
+              <Link href={"/templates/" + p.slug}>{p.name}</Link>{" "}
+              <strong>₹{p.price}</strong>
+            </h3>
+            <p>{p.description}</p>
+            <div className="row">
+              <Link className="btn outline" href={p.preview}>
+                <Play size={14} />
+                Live Demo
+              </Link>
+              <Link
+                className="btn"
+                href={"/templates/" + p.slug + "#customize"}
+              >
+                Customize
+              </Link>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+export function Market({
+  category,
+  wishlist = false,
+}: {
+  category?: string;
+  wishlist?: boolean;
+}) {
+  const params = useSearchParams(),
+    path = usePathname(),
+    saved = useSaved();
+  const [search, setSearch] = useState(params.get("q") || "");
+  const get = (k: string) => params.get(k) || "";
+  function update(k?: string, v?: string) {
+    if (!k || k === "q") setSearch(v || "");
+    const query = new URLSearchParams(k ? window.location.search : "");
+    if (k) {
+      if (v) query.set(k, v);
+      else query.delete(k);
+    }
+    window.history.replaceState(
+      null,
+      "",
+      path + (query.size ? "?" + query : ""),
+    );
+  }
+  const results = products.filter(
+    (p) =>
+      (!wishlist || saved.includes(p.slug)) &&
+      (!category || p.category === category) &&
+      (!get("occasion") || p.category === get("occasion")) &&
+      (!get("price") || p.price <= Number(get("price"))) &&
+      (!get("type") || p.type === get("type")) &&
+      (p.name + " " + p.description)
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+  );
+  if (get("sort"))
+    results.sort((a, b) =>
+      get("sort") === "Newest"
+        ? b.id - a.id
+        : get("sort") === "Price: low to high"
+          ? a.price - b.price
+          : b.price - a.price,
+    );
+  function select(k: string, title: string, options: string[]) {
+    return (
+      <select
+        aria-label={title}
+        value={get(k)}
+        onChange={(e) => update(k, e.target.value)}
+      >
+        <option value="">{title}</option>
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {k === "price" ? "Up to ₹" : ""}
+            {o}
+          </option>
+        ))}
+      </select>
+    );
+  }
+  const filters = (
+    <>
+      {!category && select("occasion", "All occasions", occasions)}
+      {select(
+        "price",
+        "Any price",
+        Object.values(site.pricing).slice(0, 4).map(String),
+      )}
+      {select("type", "Gift type", ["Album", "Letter", "Card"])}
+      {select("sort", "Sort by", [
+        "Newest",
+        "Price: low to high",
+        "Price: high to low",
+      ])}
+      <button className="pink" onClick={() => update()}>
+        Clear filters
+      </button>
+    </>
+  );
+  return (
+    <>
+      <div className="filters">
+        <label>
+          <Search size={19} />
+          <Input
+            type="search"
+            aria-label="Search gifts"
+            placeholder="Search gifts"
+            value={search}
+            onChange={(e) => update("q", e.target.value)}
+          />
+        </label>
+        <div>{filters}</div>
+        <Sheet
+          title="Filters"
+          className="filterBtn"
+          trigger={
+            <>
+              <SlidersHorizontal size={18} /> Filters
+            </>
+          }
+        >
+          <div className="stack">
+            {filters}
+            <button className="btn" data-close>
+              Show {results.length} gifts
+            </button>
+          </div>
+        </Sheet>
+      </div>
+      {results.length ? (
+        <Grid items={results} />
+      ) : (
+        <div className="empty">
+          {wishlist && !saved.length ? (
+            <>
+              <p>
+                Save gifts with the heart button to find them here on this
+                browser.
+              </p>
+              <Link className="btn" href="/templates">
+                Explore Gifts
+              </Link>
+            </>
+          ) : (
+            <>
+              <p>No gifts match your search.</p>
+              <button className="btn" onClick={() => update()}>
+                Clear filters
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
