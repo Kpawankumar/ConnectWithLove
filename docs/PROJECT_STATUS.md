@@ -1,6 +1,25 @@
-# Phase 2 status
+# Phase 3 status
 
 The storefront and template engine run locally. The private repository is [Kpawankumar/ConnectWithLove](https://github.com/Kpawankumar/ConnectWithLove). No public deployment has been made.
+
+## Phase 3 delivery
+
+- The [local launcher](LOCAL_DEVELOPMENT.md) creates separate persistent PostgreSQL databases and private media directories for development and testing. The [production adapter](SUPABASE_SETUP.md) requires Supabase Auth, PostgreSQL, private Storage and server secrets. A missing production configuration fails closed.
+- Email registration, verification, password recovery, login, sign-out, application sessions, guest access and database roles are implemented. The [account dashboard](http://localhost:3000/account) includes profile, orders, drafts, delivered gifts, RSVP responses and favorites.
+- All 15 products use the six-step editor with autosave, conflict detection, recovery, editable multilingual samples, photo crop and rotation, captions, reordering, design controls, privacy and interactive previews.
+- Checkout creates a pending order and a frozen gift snapshot at the server price. Separate guest order and recipient links support scoped reads. Paid delivery includes a QR download. Recipient access checks the password, payment and delivery status, schedule, expiry, revocation and disabled state. Customers can request changes or deletion.
+- See the [database model](DATABASE.md) and [storage and retention guide](PRIVACY_AND_STORAGE.md).
+
+### Local verification
+
+- ESLint, strict type checking and the optimized Next.js build passed. All 31 Playwright tests passed in Chromium against the production build with the isolated local backend. This includes all 15 gift journeys, storefront checks at 360, 390, 768 and 1440 pixels, reduced motion and automated accessibility checks. Three timeouts on the first full run after the database role change were resolved by using two workers and allowing more time for actions. Assertions were retained.
+- Ran the SQL migrations and seed on local PostgreSQL 18. Verified all 23 application tables have RLS enabled, all three bucket definitions are private and replaying the seed within a rolled-back transaction keeps 15 versions.
+- The backend tests exercise schema validation, registration, verification, login, reset and session invalidation, guest autosave, cross-user denial, role restrictions, uploads and deletion, immutable checkout, QR download, independent recipient access, scheduling, password checks, revocation, expiry, cleanup and wedding responses.
+- A missing production secret produced a generic HTTP 503 without issuing a session cookie. The environment validator rejected missing settings. No hosted data was accessed.
+
+### Outstanding external checks and later phases
+
+No Supabase credentials were available. Hosted email delivery, real auth.uid() identity checks, TLS connectivity, hosted object permissions and scheduled cleanup still need the acceptance checks in the setup guide. The local payment simulator is confined to local mode. Real payment verification and fulfillment are planned for Phase 4. No hosted scheduler, billing or deployment was enabled. Change and deletion requests require manual processing.
 
 ## Phase 2 delivery
 
@@ -24,16 +43,14 @@ All 15 version 1 experiences have a demo, product page and local editor. The cat
 | CWL014 | [Cinematic Memories](http://localhost:3000/demo/cinema) | Choose a viewer and navigate film chapters |
 | CWL015 | [Wedding Invitation](http://localhost:3000/demo/wedding) | View the schedule, preview an RSVP and share |
 
-## Verification
+### Phase 2 verification
 
 - Strict type checking, lint, optimized Next build and 25 Playwright tests on the production server. The tests cover registry limits, 15 recipient journeys and local editors, a simulated midnight rollover, canvas input, and the seven storefront checks.
 - Chromium touch emulation at 360px. Additional checks at 320, 390, 768 and 1440px. Checked audio playback, mute, replay, fullscreen where supported, reduced motion, long names, long messages, blank photo sets, console errors and axe WCAG A/AA rules on initial demo screens. These are automated checks, not a physical device, Safari or screen reader certification.
 - Local published-mode checks covered valid, expired and unsupported data. Network inspection on the letter and puzzle routes confirmed separate dynamically loaded components.
 - Addressed a development canvas reset, long scrapbook dedication overflow, a seal label mismatch and contrast during transitions.
 
-## Next dependencies
-
-Local edits and RSVP responses are temporary. The published renderer accepts supplied data, with a browser expiry check only. Server authorization, real links and QR codes, Supabase storage, saved RSVPs, payment, order processing and deployment remain later work. See [roadmap](ROADMAP.md), [template guide](ADDING_A_TEMPLATE.md), [asset inventory](ASSET_LICENSES.md) and [research notes](TEMPLATE_SOURCES.md).
+See [roadmap](ROADMAP.md), [template guide](ADDING_A_TEMPLATE.md), [asset inventory](ASSET_LICENSES.md) and [research notes](TEMPLATE_SOURCES.md).
 
 ## Phase 1 baseline
 

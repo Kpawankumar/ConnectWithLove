@@ -45,9 +45,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <Link aria-label="Wishlist" href="/wishlist">
                 <Heart size={21} />
               </Link>
-              <Link href="/orders" className="order">
+              <Link href="/account" className="order">
                 <Package size={18} />
-                My Orders
+                My account
               </Link>
               <Link className="btn small" href="/templates">
                 <Gift size={17} />

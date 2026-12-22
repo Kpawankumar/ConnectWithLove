@@ -1,5 +1,6 @@
+import { catalog } from "@/server/catalog";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { site } from "@/config/site";
 import { Form } from "@/components/Form";
 import { Market } from "@/components/Market";
@@ -31,20 +32,6 @@ const pages: Record<string, { title: string; content: React.ReactNode }> = {
       </>
     ),
   },
-  orders: {
-    title: "My Orders",
-    content: (
-      <p>
-        {site.features.localDemo && "Local demo · "}Ordering is coming soon.
-        Previews are temporary and won’t create an order. Save a template to
-        your{" "}
-        <Link className="pink" href="/wishlist">
-          wishlist
-        </Link>{" "}
-        to revisit it.
-      </p>
-    ),
-  },
   contact: { title: "Contact us", content: <Form subject="Gift enquiry" /> },
   "custom-request": {
     title: "Custom request",
@@ -63,9 +50,10 @@ const pages: Record<string, { title: string; content: React.ReactNode }> = {
     content: (
       <>
         <p>
-          Your gift photos and messages stay in browser memory during a preview.
-          We don’t upload them. Wishlist IDs stay in local storage until you
-          remove each heart or clear site data.
+          Drafts and photos are saved privately on the server. Unpurchased
+          drafts expire after 30 days of inactivity. A browser session
+          identifies guests. Anyone with a gift link and any required password
+          can view the gift while it is active. Request deletion from My Orders.
         </p>
         <p>
           Email drafts open in your email app. If you send one, the address and
@@ -101,8 +89,8 @@ const pages: Record<string, { title: string; content: React.ReactNode }> = {
     content: (
       <p>
         Live demos open immediately on your device. No gift is sent from a
-        preview. We plan to provide a shareable link and QR code with 7 to 180 days of
-        access. Timing and validity will be confirmed before checkout.
+        preview. We plan to provide a shareable link and QR code with 7 to 180
+        days of access. Timing and validity will be confirmed before checkout.
       </p>
     ),
   },
@@ -113,11 +101,12 @@ export default async function Page({
   params: Promise<{ page: string }>;
 }) {
   const { page } = await params;
+  if (page === "orders") redirect("/account/orders");
   if (page === "templates" || page === "wishlist")
     return (
       <section className="wrap">
         <h1>{page === "wishlist" ? "Wishlist" : "Explore gifts"}</h1>
-        <Market wishlist={page === "wishlist"} />
+        <Market items={await catalog()} wishlist={page === "wishlist"} />
       </section>
     );
   if (["pricing", "faq", "how-it-works"].includes(page))

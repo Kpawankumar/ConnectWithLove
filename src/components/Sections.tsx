@@ -24,7 +24,7 @@ export function Steps() {
                 [
                   "Explore by occasion and open a live demo.",
                   "Add a name, photos and your own words.",
-                  "Review the preview. Checkout is coming soon.",
+                  "Review your preview and save an unpaid order.",
                   "Send a link or QR code once delivery launches.",
                 ][i]
               }
@@ -76,19 +76,19 @@ const faq = [
   ],
   [
     "Are my memories private?",
-    "Photos and messages stay in the current preview on your device. Only wishlist selections persist locally.",
+    "Your draft and uploads are saved privately. Keep guest order links safe. Add a password before checkout to limit gift access.",
   ],
   [
     "How long is a gift valid?",
-    "Planned validity ranges from 7 to 180 days. See each design for details. Local previews disappear when you leave or reload.",
+    "Planned validity ranges from 7 to 180 days. See each design for details. Drafts remain available for 30 days after saving.",
   ],
   [
     "Can I edit a gift?",
-    "Use Edit in the preview to change your note and photos before leaving the page.",
+    "Use Edit in the preview to change your note and photos before creating an order.",
   ],
   [
     "How do payments work?",
-    "Checkout is currently disabled. We never request payment to try a demo.",
+    "Online payments are not live yet. We never request payment to try a demo.",
   ],
   [
     "Can I get a refund?",

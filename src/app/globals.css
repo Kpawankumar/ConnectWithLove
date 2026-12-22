@@ -1000,3 +1000,78 @@ input::file-selector-button {
     transition: none !important;
   }
 }
+.account-page {
+  overflow-wrap: anywhere;
+  width: min(92%, 990px);
+  margin: auto;
+  padding: 42px 0 70px;
+}
+.account-page .tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 20px 0 30px;
+}
+.account-page .tabs a {
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 30px;
+}
+.account-page .tabs a[aria-current="page"] {
+  background: var(--deep);
+  color: white;
+}
+.account-page .row {
+  flex-wrap: wrap;
+}
+.record {
+  padding: 22px;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 18px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.record .row,
+.account-page .row {
+  justify-content: flex-start;
+}
+.record a,
+.record button:not(.btn) {
+  color: var(--deep);
+  font-weight: 650;
+  text-decoration: underline;
+}
+.record summary {
+  color: var(--deep);
+}
+.record img {
+  max-width: 180px;
+}
+.account-page h2 {
+  font-size: 30px;
+  margin-bottom: 16px;
+}
+.account-page button {
+  min-height: 40px;
+}
+.authbox {
+  max-width: 490px;
+  padding: clamp(22px, 4vw, 42px);
+  margin: 42px auto;
+}
+.authbox h1 {
+  font-size: 39px;
+  margin: 0;
+}
+.authbox button:not(.btn) {
+  color: var(--deep);
+}
+.authbox label {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+}
+.world[data-theme="rose"] .countdown {
+  color: inherit;
+}

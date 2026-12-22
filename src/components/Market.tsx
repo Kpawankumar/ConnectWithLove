@@ -2,25 +2,48 @@
 import { Input } from "./ui/input";
 import Link from "next/link";
 import Image from "next/image";
-import { useState, useSyncExternalStore } from "react";
+import { api, explain } from "@/lib/api";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import { useSearchParams, usePathname } from "next/navigation";
 import { Heart, Play, SlidersHorizontal, Search } from "lucide-react";
 import { findProduct, products, type Product } from "@/data/products";
 import { occasions } from "@/config/site";
 import { Sheet } from "./ui/sheet";
+let favoriteSlugs: string[] = [];
+const empty: string[] = [];
+let loading: Promise<void> | undefined;
 function listen(fn: () => void) {
-  window.addEventListener("storage", fn);
-  return () => window.removeEventListener("storage", fn);
+  window.addEventListener("favorites", fn);
+  return () => window.removeEventListener("favorites", fn);
 }
 function useSaved() {
   return useSyncExternalStore(
     listen,
-    () => localStorage.getItem("cwl-favorites") || "",
-    () => "",
-  )
-    .split(",")
-    .filter(Boolean)
-    .map((s) => findProduct(s)?.slug || s);
+    () => favoriteSlugs,
+    () => empty,
+  );
+}
+export function updateSaved(slugs: string[]) {
+  favoriteSlugs = slugs;
+  window.dispatchEvent(new Event("favorites"));
+}
+function fetchSaved() {
+  return (loading ??= (async () => {
+    const { slugs } = await api<{ slugs: string[] }>("favorites");
+    const legacy =
+      localStorage.getItem("cwl-favorites")?.split(",").filter(Boolean) || [];
+    for (const value of legacy) {
+      const p = findProduct(value);
+      if (p && !slugs.includes(p.slug)) {
+        await api("favorite", { slug: p.slug, active: true });
+        slugs.push(p.slug);
+      }
+    }
+    localStorage.removeItem("cwl-favorites");
+    updateSaved(slugs);
+  })().finally(() => {
+    loading = undefined;
+  }));
 }
 function Favorite({ slug }: { slug: string }) {
   const saved = useSaved(),
@@ -30,14 +53,17 @@ function Favorite({ slug }: { slug: string }) {
       aria-label={active ? "Remove from wishlist" : "Save to wishlist"}
       aria-pressed={active}
       className="favorite"
-      onClick={() => {
-        localStorage.setItem(
-          "cwl-favorites",
-          (active ? saved.filter((s) => s !== slug) : [...saved, slug]).join(
-            ",",
-          ),
-        );
-        window.dispatchEvent(new Event("storage"));
+      onClick={async () => {
+        try {
+          await loading;
+          const result = await api<{ slugs: string[] }>("favorite", {
+            slug,
+            active: !active,
+          });
+          updateSaved(result.slugs);
+        } catch (e) {
+          window.alert(explain(e));
+        }
       }}
     >
       <Heart size={20} fill={active ? "currentColor" : "none"} />
@@ -93,10 +119,20 @@ export function Grid({ items }: { items: Product[] }) {
 export function Market({
   category,
   wishlist = false,
+  items = products,
 }: {
   category?: string;
   wishlist?: boolean;
+  items?: Product[];
 }) {
+  const [failure, warn] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(
+      () => fetchSaved().catch((e) => warn(explain(e))),
+      0,
+    );
+    return () => clearTimeout(timer);
+  }, []);
   const params = useSearchParams(),
     path = usePathname(),
     saved = useSaved();
@@ -115,7 +151,7 @@ export function Market({
       path + (query.size ? "?" + query : ""),
     );
   }
-  const results = products.filter(
+  const results = items.filter(
     (p) =>
       (!wishlist || saved.includes(p.slug)) &&
       (!category || p.categories.includes(category)) &&
@@ -157,14 +193,14 @@ export function Market({
       {select(
         "price",
         "Any price",
-        Array.from(new Set(products.map((p) => p.price)))
+        Array.from(new Set(items.map((p) => p.price)))
           .sort((a, b) => a - b)
           .map(String),
       )}
       {select(
         "type",
         "Gift type",
-        Array.from(new Set(products.map((p) => p.type))),
+        Array.from(new Set(items.map((p) => p.type))),
       )}
       {select("sort", "Sort by", [
         "Newest",
@@ -178,6 +214,7 @@ export function Market({
   );
   return (
     <>
+      {failure && <p role="alert">{failure}</p>}
       <div className="filters">
         <label>
           <Search size={19} />

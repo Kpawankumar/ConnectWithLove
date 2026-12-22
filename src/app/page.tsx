@@ -12,11 +12,12 @@ import {
   Sparkles,
 } from "lucide-react";
 import { occasions, slugify } from "@/config/site";
-import { products } from "@/data/products";
+import { catalog } from "@/server/catalog";
 import { Stage, Envelope } from "@/components/Gift";
 import { Grid } from "@/components/Market";
 import { FAQ, Pricing, Steps, Reviews } from "@/components/Sections";
-export default function Home() {
+export default async function Home() {
+  const products = await catalog();
   return (
     <>
       <div className="hero">
@@ -55,7 +56,10 @@ export default function Home() {
               <Link className="btn" href="/templates">
                 Explore Gifts <ArrowRight size={19} />
               </Link>
-              <Link className="btn outline" href={products[0].preview}>
+              <Link
+                className="btn outline"
+                href={products[0]?.preview || "/templates"}
+              >
                 <Play size={16} fill="currentColor" />
                 Try Live Demo
               </Link>

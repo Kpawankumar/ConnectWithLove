@@ -4,7 +4,7 @@ import { End, Burst, Reel, Clock } from "../shared";
 
 import "./style.css";
 export default function Experience({ data: d, mode }: Props) {
-  const [step, set] = useState(0);
+  const [step, set] = useState(d.showCountdown === false ? 1 : 0);
   const finish = useCallback(() => set(1), []);
   return (
     <div className="flow">

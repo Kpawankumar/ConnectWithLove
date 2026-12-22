@@ -6,7 +6,7 @@ import "./style.css";
 export default function Experience({ data: d }: Props) {
   const [pieces, set] = useState([0, 1, 2, 3, 4, 5, 6, 7, 8]);
   const [selected, select] = useState<number | null>(null),
-    [hint, show] = useState(false),
+    [hint, show] = useState(d.showHints ?? false),
     [done, finish] = useState(false);
   const drag = useRef<number | null>(null);
   useEffect(() => {

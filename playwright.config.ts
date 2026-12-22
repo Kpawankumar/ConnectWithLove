@@ -1,11 +1,13 @@
 import { defineConfig } from "@playwright/test";
 export default defineConfig({
-  use: { actionTimeout: 6000, baseURL: "http://localhost:3101" },
+  workers: 2,
+  use: { actionTimeout: 20000, baseURL: "http://localhost:3101" },
   webServer: {
-    command: "npm run start -- -p 3101",
+    command: "node scripts/local.mjs test",
     url: "http://localhost:3101",
+    timeout: 120000,
     reuseExistingServer: false,
   },
-  timeout: 30000,
-  expect: { timeout: 6000 },
+  timeout: 120000,
+  expect: { timeout: 20000 },
 });

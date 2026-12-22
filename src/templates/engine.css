@@ -223,3 +223,30 @@ body:has(.world) .enter {
     transition: none !important;
   }
 }
+.world.still *,
+.world.still *::after,
+.world.still *::before {
+  animation: none !important;
+  transition: none !important;
+}
+.world[data-theme="rose"] {
+  background: linear-gradient(140deg, #fff8ee, #ffcedb);
+  --paper: #fff4ef !important;
+  --pen: #782448 !important;
+}
+.world[data-theme="dusk"] {
+  background: radial-gradient(ellipse at center, #423666, #19162f);
+  --paper: #251939 !important;
+  --pen: #fff4cf !important;
+}
+.world[data-font="hand"] .dedication p {
+  font-family: var(--hand);
+  font-size: 30px;
+}
+.world[data-font="serif"] .dedication p {
+  font: italic 23px/1.65 var(--serif);
+}
+.world[data-theme="dusk"] .dedication {
+  background: #fff8e9;
+  color: #482039;
+}

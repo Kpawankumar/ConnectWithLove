@@ -13,7 +13,8 @@ export default function Experience({ data: d }: Props) {
     const timer = setInterval(tick, 60000);
     return () => clearInterval(timer);
   }, [d.specialDate]);
-  const reduced = useReducedMotion();
+  const reducedMotion = useReducedMotion();
+  const reduced = reducedMotion || d.animations === false;
   return (
     <div className="flow">
       <span className="eyebrow">Our love story · {days} days together</span>

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { findProduct, products } from "@/data/products";
+import { catalog } from "@/server/catalog";
 import { Artwork, Grid } from "@/components/Market";
 import Link from "next/link";
 export default async function Page({
@@ -8,7 +8,10 @@ export default async function Page({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params,
-    p = findProduct(slug);
+    products = await catalog(),
+    p = products.find(
+      (item) => item.slug === slug || item.legacy.includes(slug),
+    );
   if (!p) notFound();
   const related = products.filter(
     (item) =>
@@ -43,8 +46,8 @@ export default async function Page({
             {p.demo.venue ? ", venue and directions" : ""}.
           </p>
           <p>
-            Planned delivery · {p.deliveryType}. Revise your local preview
-            freely before leaving. Post-order revisions are not available yet.
+            Planned delivery · {p.deliveryType}. Edit your draft until checkout.
+            Request later changes from My Orders.
           </p>
           <Link className="btn" href={"/customize/" + p.slug}>
             Customize

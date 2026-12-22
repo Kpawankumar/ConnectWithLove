@@ -33,6 +33,12 @@ const base = z.object({
         .refine((q) => q.answer < q.options.length),
     )
     .default([]),
+  relationship: z.string().max(120).optional(),
+  font: z.enum(["original", "serif", "hand"]).optional(),
+  animations: z.boolean().optional(),
+  showCountdown: z.boolean().optional(),
+  showHints: z.boolean().optional(),
+  acceptRsvp: z.boolean().optional(),
   theme: z.string().default("original"),
   customColors: z
     .object({ background: z.string(), ink: z.string() })

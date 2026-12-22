@@ -294,10 +294,13 @@ test.describe("Gift journeys", () => {
       }
       await page.getByRole("link", { name: "Customize" }).click();
       await page.locator('[name="name"]').fill("A".repeat(100));
+      await tap("Continue");
       await page
         .locator('[name="message"]')
         .fill("A very long memory. ".repeat(200));
-      await page.locator('[name="samples"]').uncheck();
+      await tap("Continue");
+      if (p.slug !== "puzzle") await page.locator('[name="samples"]').uncheck();
+      await tap("Continue", "Continue");
       await tap("Preview gift");
       await expect(btn("Edit")).toBeVisible();
       await expect(page.locator(".experience>div")).toBeVisible();
@@ -317,6 +320,8 @@ test("Midnight celebration begins at Indian midnight without a skip", async ({
   await page.goto("/customize/midnight-birthday");
   await page.locator("[name=name]").fill("Reva");
   await page.locator("[name=date]").fill("2029-01-02");
+  for (let i = 0; i < 4; i++)
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByText("Preview gift", { exact: true }).click();
   await expect(page.locator(".countdown")).toBeVisible();
   await page.clock.fastForward(5500);

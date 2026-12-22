@@ -1,9 +1,11 @@
+import { api, explain } from "@/lib/api";
 import type { Props } from "../model";
 import { useState } from "react";
 import { Reel, Clock } from "../shared";
 import Image from "next/image";
 import "./style.css";
 export default function Experience({ data: d, mode }: Props) {
+  const [status, note] = useState("");
   const [open, set] = useState(false),
     [rsvp, save] = useState<{ guest: string; reply: string }>(),
     [share, copy] = useState("");
@@ -74,30 +76,56 @@ export default function Experience({ data: d, mode }: Props) {
             </a>
           )}
           <Reel d={d} />
-          <h2>RSVP</h2>
-          <p>Preview only. No response will be sent.</p>
-          <form
-            className="flow"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const entry = new FormData(e.currentTarget);
-              save({
-                guest: String(entry.get("guest")),
-                reply: String(entry.get("reply")),
-              });
-            }}
-          >
-            <label>
-              Your name
-              <input name="guest" required maxLength={100} />
-            </label>
-            <select name="reply" aria-label="Attendance">
-              <option>Attending</option>
-              <option>Unable to attend</option>
-            </select>
-            <button>Preview RSVP</button>
-          </form>
-          <p role="status">{rsvp && rsvp.guest + " · " + rsvp.reply}</p>
+          {d.acceptRsvp !== false && (
+            <>
+              <h2>RSVP</h2>
+              <p>
+                {mode === "published"
+                  ? "Your reply will be shared with the host."
+                  : "Preview only. No response will be sent."}
+              </p>
+              <form
+                className="flow"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const entry = new FormData(e.currentTarget);
+                  const response = {
+                    guest: String(entry.get("guest")),
+                    reply: String(entry.get("reply")),
+                  };
+                  if (mode === "published") {
+                    try {
+                      await api("rsvp", {
+                        ...response,
+                        token: location.pathname.split("/").pop(),
+                      });
+                      note("Reply sent. ");
+                    } catch (e) {
+                      note(explain(e));
+                      return;
+                    }
+                  }
+                  save(response);
+                }}
+              >
+                <label>
+                  Your name
+                  <input name="guest" required maxLength={100} />
+                </label>
+                <select name="reply" aria-label="Attendance">
+                  <option>Attending</option>
+                  <option>Unable to attend</option>
+                </select>
+                <button disabled={mode === "published" && !!rsvp}>
+                  {mode === "published" ? "Send RSVP" : "Preview RSVP"}
+                </button>
+              </form>
+              <p role="status">
+                {status}
+                {rsvp && rsvp.guest + " · " + rsvp.reply}
+              </p>
+            </>
+          )}
           <button className="primary" onClick={invite}>
             Share invitation
           </button>

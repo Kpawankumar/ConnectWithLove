@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { findProduct } from "@/data/products";
+import { published } from "@/server/catalog";
 import Editor from "@/templates/Editor";
 export default async function Page({
   params,
@@ -7,7 +7,7 @@ export default async function Page({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params,
-    p = findProduct(slug);
+    p = await published(slug);
   if (!p) notFound();
   return <Editor key={slug} slug={p.slug} />;
 }

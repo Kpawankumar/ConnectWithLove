@@ -70,7 +70,11 @@ export default function Engine({
   const Template = registry[product.id];
   return (
     <div
-      className={"world " + product.slug}
+      className={
+        "world " + product.slug + (data.animations === false ? " still" : "")
+      }
+      data-theme={data.theme}
+      data-font={data.font}
       lang={data.language}
       style={
         {

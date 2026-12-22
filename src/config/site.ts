@@ -23,7 +23,8 @@ export const site = {
     About: "/about",
   },
   support: {
-    "My Orders": "/orders",
+    "My account": "/account",
+    "My Orders": "/account/orders",
     Wishlist: "/wishlist",
     "Custom request": "/custom-request",
     FAQ: "/faq",
@@ -36,7 +37,6 @@ export const site = {
     Delivery: "/delivery",
   },
   pricing: { Mini: 49, Essential: 99, Premium: 199, Deluxe: 299, Custom: 499 },
-  features: { localDemo: true },
 };
 export const occasions = [
   "Birthday",

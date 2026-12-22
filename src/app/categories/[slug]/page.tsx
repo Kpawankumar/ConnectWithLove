@@ -1,3 +1,4 @@
+import { catalog } from "@/server/catalog";
 import { notFound } from "next/navigation";
 import { occasions, slugify } from "@/config/site";
 import { Market } from "@/components/Market";
@@ -12,7 +13,7 @@ export default async function Category({
   return (
     <section className="wrap">
       <h1>{category} gifts</h1>
-      <Market category={category} />
+      <Market items={await catalog()} category={category} />
     </section>
   );
 }
