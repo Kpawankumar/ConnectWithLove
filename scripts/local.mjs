@@ -89,12 +89,32 @@ try {
     )
       await db.query(readFileSync(file, "utf8"));
   }
+  if (command === "admin") {
+    const email = process.argv[3]?.toLowerCase();
+    if (!email || process.argv[4] !== "--confirm")
+      throw new Error("Specify a verified local email and --confirm");
+    const { rows } = await db.query(
+      "select p.id from profiles p join local_accounts a using(email) where email=$1 and verified and not guest",
+      [email],
+    );
+    if (!rows.length) throw new Error("Verify the local account first");
+    await db.query(
+      "insert into user_roles(profile_id,role) values($1,'admin') on conflict do nothing",
+      [rows[0].id],
+    );
+    await db.query("delete from sessions where profile_id=$1", [rows[0].id]);
+    await db.query(
+      "insert into audit_logs(action,entity_id) values('local.bootstrap',$1)",
+      [rows[0].id],
+    );
+    console.log("Local admin enabled. Sign in again.");
+  }
   await db.query("commit");
   console.log("Local PostgreSQL ready on loopback port", port);
 } finally {
   await db.end();
 }
-if (command === "setup") process.exit();
+if (command === "setup" || command === "admin") process.exit();
 const env = {
   ...process.env,
   CWL_MODE: "local",

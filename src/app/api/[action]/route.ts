@@ -1,3 +1,7 @@
+import { admin, changeAdmin } from "@/server/admin";
+import { checkout, details, submit } from "@/server/orders";
+import { support, requestHelp } from "@/server/support";
+import { storeOpen } from "@/server/business";
 import { z } from "zod";
 import { settings } from "@/server/env";
 import { auth } from "@/server/auth";
@@ -39,12 +43,23 @@ async function handle(req: Request, op: string) {
   );
   const size = Number(req.headers.get("content-length") || 0);
   requireThat(
-    size > 0 && size <= (op === "upload" ? 5242880 : 180000),
+    size > 0 &&
+      size <= (op === "submit" ? 5242880 : op === "upload" ? 5242880 : 180000),
     "Request too large or empty.",
     413,
   );
   const ip = req.headers.get("x-nf-client-connection-ip") || "direct";
   await limit("api:" + ip, env.CWL_MODE === "local" ? 4000 : 400);
+  if (op === "submit") {
+    await limit("pay:" + ip, 20);
+    requireThat(
+      req.headers.get("content-type")?.startsWith("multipart/form-data"),
+      "Use a payment form.",
+      415,
+    );
+    return submit(await current(), await req.formData());
+  }
+  if (["open", "save", "upload"].includes(op)) await storeOpen();
   if (op === "upload") {
     const actor = await current();
     requireThat(actor);
@@ -90,6 +105,11 @@ async function handle(req: Request, op: string) {
     );
     return {};
   }
+  if (op === "support") {
+    await limit("support:" + ip, 20);
+    return support(body);
+  }
+  if (op === "details") return details(await current(), body);
   if (op === "order") return dashboard(null, key.parse(body.access));
   if (op === "account") return dashboard(await guest());
   if (op === "open")
@@ -136,27 +156,17 @@ async function handle(req: Request, op: string) {
     ]);
     return {};
   }
-  if (op === "save" || op === "checkout")
-    return saveDraft(user, body, op === "checkout");
+  if (op === "save") return saveDraft(user, body);
+  if (op === "quote" || op === "checkout")
+    return checkout(user, body, op === "checkout");
+  if (op === "admin") return admin(user, body);
+  if (op === "admin-change") return changeAdmin(user, body);
+  if (op === "request") return requestHelp(user, body);
   const id = z.uuid().parse(body.id);
   if (op === "delete-photo") return erase(user, id);
   if (op === "preview") return { data: await ownerPreview(user, id) };
-  if (["simulate", "revoke", "regenerate", "disable", "enable"].includes(op))
+  if (["revoke", "regenerate", "disable", "enable"].includes(op))
     return manage(user, op, id);
-  if (op === "request") {
-    const kind = z.enum(["change", "deletion"]).parse(body.kind);
-    const result = await database().query(
-      "insert into custom_requests(owner_id,order_id,kind,body) select $1,id,$3,$4 from orders where id=$2 and owner_id=$1",
-      [
-        user.id,
-        id,
-        kind,
-        z.string().trim().min(1).max(2000).parse(body.message),
-      ],
-    );
-    requireThat(result.rowCount);
-    return {};
-  }
   throw new Problem("Unknown request.", 404);
 }
 export async function POST(
@@ -167,6 +177,11 @@ export async function POST(
   try {
     return Response.json(await handle(req, (await params).action), { headers });
   } catch (err) {
+    if (err && typeof err === "object" && "code" in err && err.code === "23505")
+      return Response.json(
+        { error: "This entry already exists." },
+        { status: 409, headers },
+      );
     const invalid = err instanceof z.ZodError || err instanceof SyntaxError;
     const error =
       err instanceof Problem

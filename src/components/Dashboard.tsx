@@ -7,6 +7,7 @@ import type { GiftData } from "@/templates/model";
 import { useRouter } from "next/navigation";
 import { Market, updateSaved } from "./Market";
 type Order = {
+  reference: string;
   id: string;
   gift_id: string;
   name: string;
@@ -94,6 +95,7 @@ export default function Dashboard({
   if (preview)
     return <Engine data={preview} mode="editor" edit={() => view(undefined)} />;
   const { orders, drafts, replies, user, local } = account;
+  const latest = orders.find((o) => o.token);
   const list = orders.filter(
     (o) => tab !== "gifts" || o.payment_status === "paid",
   );
@@ -111,6 +113,11 @@ export default function Dashboard({
       {!access && (
         <>
           <div className="row">
+            {user?.admin && (
+              <Link href="/admin" className="btn small">
+                Open admin
+              </Link>
+            )}
             {user?.guest && (
               <Link className="btn small" href="/auth">
                 Sign in or register
@@ -143,6 +150,14 @@ export default function Dashboard({
       <div className="pink" role="status">
         {notice}
       </div>
+      {!tab && latest && (
+        <div className="record stack" role="status">
+          <strong>Your surprise is ready! · {latest.reference}</strong>
+          <Link href={"/orders/" + latest.id}>
+            Open delivery and download your card
+          </Link>
+        </div>
+      )}
       {tab === "profile" &&
         (user?.guest ? (
           <p>Sign in to edit your profile.</p>
@@ -210,20 +225,18 @@ export default function Dashboard({
                       ? "Link revoked"
                       : o.status}{" "}
                 · {o.payment_status} ·{" "}
-                {o.unlock_at && "Unlocks " + date(o.unlock_at) + " · "}Valid
-                until {date(o.expires_at)}
+                {o.unlock_at && "Unlocks " + date(o.unlock_at) + " · "}
+                {o.payment_status === "paid" &&
+                  "Valid until " + date(o.expires_at)}
               </p>
-              {local &&
-                o.payment_status === "unpaid" &&
-                !o.expired &&
-                !access && (
-                  <button
-                    className="btn small"
-                    onClick={() => run("simulate", { id: o.gift_id })}
-                  >
-                    Simulate payment locally
-                  </button>
-                )}
+              <Link href={"/orders/" + o.id}>
+                {o.reference} · View order and delivery
+              </Link>
+              {o.status === "AWAITING_PAYMENT" && !o.expired && (
+                <Link className="btn small" href={"/payment/" + o.id}>
+                  Payment details
+                </Link>
+              )}
               {o.access_token && (
                 <>
                   <p>
@@ -262,7 +275,7 @@ export default function Dashboard({
               {!access && (
                 <>
                   <div className="row">
-                    {!o.expired && (
+                    {o.gift_id && !o.expired && (
                       <button onClick={() => run("preview", { id: o.gift_id })}>
                         Preview gift
                       </button>
@@ -304,6 +317,7 @@ export default function Dashboard({
                     >
                       <select aria-label="Request" name="kind">
                         <option value="change">Change request</option>
+                        <option value="refund">Refund request</option>
                         <option value="deletion">Deletion request</option>
                       </select>
                       <label>

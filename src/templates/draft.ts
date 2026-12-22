@@ -78,7 +78,9 @@ export function compose(p: Product, f: Draft) {
       .map((l) => l.trim())
       .filter(Boolean);
   const sample = f.samples && !f.photos.length;
-  const photos = sample ? p.demo.photos : f.photos.map((item) => item.id);
+  const photos = sample
+    ? p.demo.photos.slice(0, p.maximumPhotos)
+    : f.photos.map((item) => item.id);
   const message = [f.greeting, f.message, f.letter, f.closing]
     .map((s) => s.trim())
     .filter(Boolean)
@@ -94,7 +96,7 @@ export function compose(p: Product, f: Draft) {
     letter: message,
     photos,
     photoCaptions: sample
-      ? p.demo.photoCaptions
+      ? p.demo.photoCaptions.slice(0, p.maximumPhotos)
       : f.photos.map((t) => t.caption),
     specialDate: f.date || undefined,
     venue: f.venue,

@@ -1,6 +1,27 @@
-# Phase 3 status
+# Phase 4 status
 
 The storefront and template engine run locally. The private repository is [Kpawankumar/ConnectWithLove](https://github.com/Kpawankumar/ConnectWithLove). No public deployment has been made.
+
+## Phase 4 delivery
+
+Checkout, payment review, order tracking, administration, delivery, support and database-backed analytics are implemented. Local order testing uses a simulated reference and a separate verified administrator. Real payment collection is disabled. No external messages were sent.
+
+- All 15 designs support the checkout review, server-side totals and discounts, locked order snapshots, unique references and consent recording. Guest access uses scoped private links.
+- Payment screenshots are private and time limited. Only an administrator can approve a submitted payment. Approval publishes immediately or holds for manual processing. Publication starts validity from delivery or the later scheduled opening.
+- The protected admin area covers orders, payments, templates, customers, gifts, media, reviews, coupons, requests, messages, analytics, settings and audit history. Template terms are versioned independently of executable designs.
+- Delivery includes in-app updates, current gift links, downloadable QR and personalized greeting PNGs, printing and customer-initiated sharing. Contact and custom briefs persist. Requests support revisions, refunds and deletion.
+
+### Verification
+
+Lint, strict TypeScript and the production build passed. All 33 Playwright tests passed against the optimized local app. Coverage includes the existing gift journeys and storefront checks at 360, 390, 768 and 1440 pixels. New coverage includes simultaneous checkouts, both coupon types, scoped guest orders, role checks, private evidence, duplicate references, rejection and resubmission, repeat approvals, held publication, QR and card downloads, recipient access, revisions, extensions, revocation, expiry, refunds and deletion.
+
+Separately verified commercial version changes, stale draft rejection, restoration of the previous terms, maintenance mode, CSV download and revocation of the test admin role on the isolated test database. All 25 application tables have RLS enabled. The backend role cannot change order totals or receipts. Inspected rendered checkout, delivery and admin screens and corrected desktop sidebar overflow.
+
+### Operator handoff
+
+Read the [admin guide](ADMIN_GUIDE.md), [payment guide](PAYMENTS.md), [state transitions](ORDER_WORKFLOW.md), [support procedures](CUSTOMER_SUPPORT.md) and [operating checklist](BUSINESS_OPERATIONS.md).
+
+No verified UPI account or production Supabase credentials were supplied. Hosted migrations, founder bootstrap, hosted storage and email, bank compatibility and receipt verification remain untested. The UPI test only serializes parameters offline. Production needs matching confirmed settings and a server enable switch. External refunds and support replies are manual. No automated external delivery provider, hosted scheduler or public deployment was enabled. Phase 5 is the release review.
 
 ## Phase 3 delivery
 
@@ -17,7 +38,7 @@ The storefront and template engine run locally. The private repository is [Kpawa
 - The backend tests exercise schema validation, registration, verification, login, reset and session invalidation, guest autosave, cross-user denial, role restrictions, uploads and deletion, immutable checkout, QR download, independent recipient access, scheduling, password checks, revocation, expiry, cleanup and wedding responses.
 - A missing production secret produced a generic HTTP 503 without issuing a session cookie. The environment validator rejected missing settings. No hosted data was accessed.
 
-### Outstanding external checks and later phases
+### External checks at the end of Phase 3
 
 No Supabase credentials were available. Hosted email delivery, real auth.uid() identity checks, TLS connectivity, hosted object permissions and scheduled cleanup still need the acceptance checks in the setup guide. The local payment simulator is confined to local mode. Real payment verification and fulfillment are planned for Phase 4. No hosted scheduler, billing or deployment was enabled. Change and deletion requests require manual processing.
 

@@ -9,5 +9,5 @@ export default async function Page({
   const { slug } = await params,
     p = await published(slug);
   if (!p) notFound();
-  return <Editor key={slug} slug={p.slug} />;
+  return <Editor key={slug} product={p} />;
 }

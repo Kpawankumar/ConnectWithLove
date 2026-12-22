@@ -25,7 +25,7 @@ export function Steps() {
                   "Explore by occasion and open a live demo.",
                   "Add a name, photos and your own words.",
                   "Review your preview and save an unpaid order.",
-                  "Send a link or QR code once delivery launches.",
+                  "Share your link or QR code after payment verification.",
                 ][i]
               }
             </p>
@@ -53,7 +53,7 @@ export function Pricing() {
           </Link>
         ))}
       </div>
-      <p>Preview for free. Paid orders are coming soon.</p>
+      <p>Preview for free. Check your order for payment availability.</p>
     </section>
   );
 }
@@ -88,11 +88,11 @@ const faq = [
   ],
   [
     "How do payments work?",
-    "Online payments are not live yet. We never request payment to try a demo.",
+    "Check your order for available options. Each payment requires manual verification. Demos are free.",
   ],
   [
     "Can I get a refund?",
-    "There’s no charge for a preview. Contact us if you see an unexpected charge. Refund terms will be available before paid orders open.",
+    "There’s no charge for a preview. Contact us if you see an unexpected charge. Request a refund from your order page.",
   ],
 ];
 export function FAQ() {

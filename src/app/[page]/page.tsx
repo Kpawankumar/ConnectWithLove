@@ -1,3 +1,4 @@
+import { business } from "@/server/business";
 import { catalog } from "@/server/catalog";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -6,6 +7,9 @@ import { Form } from "@/components/Form";
 import { Market } from "@/components/Market";
 import { Pricing, FAQ, Steps } from "@/components/Sections";
 const f = site.founder;
+async function Contact({ subject }: { subject: string }) {
+  return <Form subject={subject} email={(await business()).SUPPORT_EMAIL} />;
+}
 const pages: Record<string, { title: string; content: React.ReactNode }> = {
   about: {
     title: "About ConnectWithLove",
@@ -32,7 +36,7 @@ const pages: Record<string, { title: string; content: React.ReactNode }> = {
       </>
     ),
   },
-  contact: { title: "Contact us", content: <Form subject="Gift enquiry" /> },
+  contact: { title: "Contact us", content: <Contact subject="Gift enquiry" /> },
   "custom-request": {
     title: "Custom request",
     content: (
@@ -41,7 +45,7 @@ const pages: Record<string, { title: string; content: React.ReactNode }> = {
           Custom gifts start at ₹499. Send a short brief for a personal
           estimate. Please leave out private photos and payment details.
         </p>
-        <Form subject="Custom request" />
+        <Contact subject="Custom request" />
       </>
     ),
   },
@@ -56,9 +60,9 @@ const pages: Record<string, { title: string; content: React.ReactNode }> = {
           can view the gift while it is active. Request deletion from My Orders.
         </p>
         <p>
-          Email drafts open in your email app. If you send one, the address and
-          message reach us so we can reply. Contact us with privacy or deletion
-          requests.
+          Submitted requests and payment references are kept for support.
+          Optional screenshots are private and removed after review or by
+          scheduled cleanup. Preparing an email alone does not submit a request.
         </p>
       </>
     ),
@@ -67,10 +71,10 @@ const pages: Record<string, { title: string; content: React.ReactNode }> = {
     title: "Terms of use",
     content: (
       <p>
-        This preview lets you try designs for personal use. Use only photos and
-        messages you have permission to share. Prices and validity are
-        indicative until checkout launches. No purchase or delivery agreement is
-        created by a demo or email draft.
+        Use only photos and messages you have permission to share. Review the
+        final price, validity and personalization before ordering. Checkout
+        locks the selected content. Delivery requires verified payment. Demos
+        and local simulations do not collect money.
       </p>
     ),
   },
@@ -78,9 +82,8 @@ const pages: Record<string, { title: string; content: React.ReactNode }> = {
     title: "Refunds",
     content: (
       <p>
-        We don’t take payments during the preview. If someone requests payment
-        on our behalf, contact us before proceeding. We’ll publish refund and
-        cancellation terms before accepting orders.
+        Request a refund from your order page. Our team reviews the request and
+        records any completed refund. Never send a PIN or password to support.
       </p>
     ),
   },
@@ -89,8 +92,9 @@ const pages: Record<string, { title: string; content: React.ReactNode }> = {
     content: (
       <p>
         Live demos open immediately on your device. No gift is sent from a
-        preview. We plan to provide a shareable link and QR code with 7 to 180
-        days of access. Timing and validity will be confirmed before checkout.
+        preview. After verification, check your order for delivery updates.
+        Validity starts at delivery or a later scheduled opening. Save your
+        private guest order link.
       </p>
     ),
   },

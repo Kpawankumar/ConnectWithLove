@@ -1,8 +1,9 @@
 "use client";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useEffect, useState, useRef, useEffectEvent } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { findProduct, type Product } from "@/data/products";
+import { type Product } from "@/data/products";
 import { api, explain } from "@/lib/api";
 import { compose, validate, type Draft } from "./draft";
 import Engine from "./Engine";
@@ -32,7 +33,8 @@ const notes = {
   "hi-Latn":
     "Tumhare saath ek simple si chai bhi meri favourite memory ban jaati hai.",
 };
-export default function Editor({ slug }: { slug: string }) {
+export default function Editor({ product }: { product: Product }) {
+  const { slug } = product;
   const [saved, load] = useState<Saved>(),
     [error, warn] = useState("");
   useEffect(() => {
@@ -47,7 +49,7 @@ export default function Editor({ slug }: { slug: string }) {
     return () => clearTimeout(timer);
   }, [slug]);
   return saved ? (
-    <Workspace p={findProduct(slug)!} saved={saved} />
+    <Workspace p={product} saved={saved} />
   ) : (
     <section className="center" role="status">
       {error || "Opening your draft…"}
@@ -55,6 +57,7 @@ export default function Editor({ slug }: { slug: string }) {
   );
 }
 function Workspace({ p, saved }: { p: Product; saved: Saved }) {
+  const router = useRouter();
   const { register, control, subscribe, setValue, getValues } = useForm<Draft>({
     defaultValues: saved.content,
   });
@@ -69,15 +72,13 @@ function Workspace({ p, saved }: { p: Product; saved: Saved }) {
     [busy, uploading] = useState(false);
   const [pass, password] = useState(""),
     [secure, lock] = useState(saved.protected),
-    [mobile, size] = useState(false),
-    [checkout, review] = useState(false),
-    [email, contact] = useState(saved.email || "");
+    [mobile, size] = useState(false);
   const revision = useRef(saved.revision),
     queue = useRef(Promise.resolve()),
     delay = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [images, setImages] = useState(saved.images);
   const [pending, wait] = useState(false);
-  function save(buy = false, secret = "") {
+  function save(secret = "") {
     clearTimeout(delay.current);
     const content = getValues();
     const task = queue.current.then(async () => {
@@ -85,21 +86,12 @@ function Workspace({ p, saved }: { p: Product; saved: Saved }) {
       const result = await api<{
         revision: number;
         protected: boolean;
-        access?: string;
-        orderId: string;
-      }>(buy ? "checkout" : "save", {
+      }>("save", {
         id: saved.id,
         content,
         revision: revision.current,
         password: secret || undefined,
-        email: buy ? email : undefined,
       });
-      if (buy) {
-        location.assign(
-          result.access ? "/order/" + result.access : "/account/orders",
-        );
-        return;
-      }
       revision.current = result.revision;
       lock(result.protected);
       status("Saved");
@@ -151,23 +143,19 @@ function Workspace({ p, saved }: { p: Product; saved: Saved }) {
     }
     return true;
   }
-  async function advance(to: number, buy = false) {
+  async function advance(to: number) {
     if (pending || busy) return;
     warn("");
     if (step === 4 && form.protect && pass && pass.length < 8) {
       warn("Choose a password with at least 8 characters.");
       return;
     }
-    if ((to > step || buy) && !check(to)) return;
-    if (buy && (!email || !email.includes("@"))) {
-      warn("Enter your email for the order.");
-      return;
-    }
+    if (to > step && !check(to)) return;
     wait(true);
     const from = step;
-    if (!buy) setValue("step", to);
+    setValue("step", to);
     try {
-      await save(buy, form.protect && pass.length >= 8 ? pass : "");
+      await save(form.protect && pass.length >= 8 ? pass : "");
       if (pass.length >= 8) password("");
       window.scrollTo({ top: 0, behavior: "instant" });
     } catch {
@@ -177,7 +165,7 @@ function Workspace({ p, saved }: { p: Product; saved: Saved }) {
     }
   }
   const composed = compose(p, form);
-  if (step === 5 && composed.success && !checkout) {
+  if (step === 5 && composed.success) {
     const data = {
       ...composed.data,
       photos: composed.data.photos.map((id) => images[id] || id),
@@ -191,7 +179,10 @@ function Workspace({ p, saved }: { p: Product; saved: Saved }) {
           <button aria-pressed={mobile} onClick={() => size(true)}>
             Mobile
           </button>
-          <button className="btn small" onClick={() => review(true)}>
+          <button
+            className="btn small"
+            onClick={() => router.push("/checkout/" + saved.id)}
+          >
             Continue to checkout
           </button>
         </div>
@@ -244,7 +235,6 @@ function Workspace({ p, saved }: { p: Product; saved: Saved }) {
               aria-current={step === i ? "step" : undefined}
               disabled={busy || pending}
               onClick={() => {
-                review(false);
                 void advance(i);
               }}
             >
@@ -257,7 +247,7 @@ function Workspace({ p, saved }: { p: Product; saved: Saved }) {
           className="stack"
           onSubmit={(e) => {
             e.preventDefault();
-            void advance(Math.min(5, step + 1), step === 5);
+            void advance(Math.min(5, step + 1));
           }}
         >
           <small>
@@ -465,41 +455,9 @@ function Workspace({ p, saved }: { p: Product; saved: Saved }) {
                 <input type="datetime-local" {...register("unlock")} />
               </label>
               <p>
-                Valid for {p.validityDays} days from checkout or a later
+                Valid for {p.validityDays} days from delivery or a later
                 scheduled opening. Share passwords separately.
               </p>
-            </>
-          )}
-          {step === 5 && (
-            <>
-              <h2>Review your order</h2>
-              <p>
-                {p.name} for {form.name} · {p.validityDays} days
-              </p>
-              <strong>₹{p.price} · Single purchase</strong>
-              <label>
-                Order email
-                <input
-                  type="email"
-                  value={email}
-                  required
-                  onChange={(e) => contact(e.target.value)}
-                />
-              </label>
-              <p>
-                {saved.local
-                  ? "Local demo. Create an unpaid order, then simulate payment from My Orders."
-                  : "Payment integration is pending. This creates an unpaid order only."}{" "}
-                Checkout freezes this version. Guests should save their private
-                order link.
-              </p>
-              <button
-                type="button"
-                className="sample"
-                onClick={() => review(false)}
-              >
-                Return to preview
-              </button>
             </>
           )}
           <div role="alert">{error}</div>
@@ -508,18 +466,13 @@ function Workspace({ p, saved }: { p: Product; saved: Saved }) {
               type="button"
               disabled={!step || busy || pending}
               onClick={() => {
-                review(false);
                 void advance(step - 1);
               }}
             >
               Back
             </button>
             <button disabled={busy || pending} className="btn">
-              {step === 5
-                ? "Create order"
-                : step === 4
-                  ? "Preview gift"
-                  : "Continue"}
+              {step === 4 ? "Preview gift" : "Continue"}
             </button>
           </div>
         </form>

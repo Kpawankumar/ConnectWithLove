@@ -143,14 +143,18 @@ export async function cleanup() {
   await db.query(
     "delete from sessions where expires_at<now();delete from request_limits where expires_at<now()",
   );
+  await db.query("delete from payment_evidence where expires_at<=now()");
+  await db.query(
+    "update orders set status='EXPIRED' where expires_at<=now() and status in ('AWAITING_PAYMENT','DELIVERED','REVISION_REQUESTED')",
+  );
   await db.query(`with removed as (delete from gift_media m using gift_drafts d where m.draft_id=d.id and
-((not d.locked and d.expires_at<now()) or exists(select from gifts g where g.draft_id=d.id and g.expires_at<now()) or (m.created_at<now()-interval '1 day' and not d.locked and not coalesce(d.content->'photos','[]') @> jsonb_build_array(jsonb_build_object('id',m.id)))) returning m.storage_path)
+((not d.locked and d.expires_at<now()) or exists(select from gifts g join orders o on o.id=g.order_id where g.draft_id=d.id and o.status in ('EXPIRED','CANCELLED','REFUNDED')) or (m.created_at<now()-interval '1 day' and not d.locked and not coalesce(d.content->'photos','[]') @> jsonb_build_array(jsonb_build_object('id',m.id)))) returning m.storage_path)
 insert into media_cleanup(storage_path,created_at) select storage_path,now()-interval '2 hours' from removed on conflict do nothing`);
   await db.query(
     "delete from gift_drafts where not locked and expires_at<now()",
   );
   await db.query(
-    "update gifts set revoked=true where expires_at<now() and not revoked",
+    "update gifts set revoked=true where order_id in(select id from orders where status in ('EXPIRED','CANCELLED','REFUNDED')) and not revoked",
   );
   await db.query(
     "delete from wedding_rsvps where gift_id in(select id from gifts where expires_at<now())",

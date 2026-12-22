@@ -1,3 +1,4 @@
+import { manualUPI, enabled } from "../src/server/payment";
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { randomUUID, createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -21,6 +22,84 @@ async function call(
   expect(result.status(), path + " " + (out.error || "")).toBe(status);
   return out;
 }
+function testDb() {
+  return new Client({
+    user: "cwl",
+    database: "postgres",
+    port: 55439,
+    host: "127.0.0.1",
+    password: readFileSync(
+      join(homedir(), ".connectwithlove/test/local.key"),
+      "utf8",
+    ),
+  });
+}
+async function register(context: APIRequestContext, admin = false) {
+  const email = randomUUID() + "@example.com";
+  const { localCode } = await call(context, "register", {
+    email,
+    pass: randomUUID(),
+  });
+  await call(context, "verify", { email, code: localCode });
+  if (admin) {
+    const db = testDb();
+    await db.connect();
+    try {
+      await db.query(
+        "insert into user_roles(profile_id,role) select p.id,'admin' from profiles p join local_accounts a using(email) where a.verified and p.email=$1",
+        [email],
+      );
+    } finally {
+      await db.end();
+    }
+  }
+  return email;
+}
+async function submitPayment(
+  context: APIRequestContext,
+  id: string,
+  reference = randomUUID().replaceAll("-", ""),
+  status = 200,
+  photo = false,
+) {
+  const response = await context.post(origin + "/api/submit", {
+    headers: { origin },
+    multipart: {
+      id,
+      reference,
+      ...(photo
+        ? {
+            screenshot: {
+              name: "test.webp",
+              mimeType: "image/webp",
+              buffer: readFileSync("public/photo0.webp"),
+            },
+          }
+        : {}),
+    },
+  });
+  expect(response.status(), await response.text()).toBe(status);
+  return reference;
+}
+async function approve(context: APIRequestContext, id: string, hold = false) {
+  const { order } = await call(context, "admin", { area: "orders", id });
+  const action = {
+    op: "workflow",
+    id,
+    action: "approve",
+    payment: order.payments[0].id,
+    checked: true,
+    hold,
+  };
+  await call(context, "admin-change", action);
+  await call(context, "admin-change", action);
+}
+const accepted = {
+  name: "Test Customer",
+  email: "buyer@example.com",
+  privacy: true,
+  terms: true,
+};
 test("All editor schemas and commercial data", () => {
   for (const p of products) {
     const draft = initial(p);
@@ -104,21 +183,20 @@ test("Guest recovery, media isolation, passwords, payment, lifecycle and RSVP", 
   expect((await request.get(first.src)).status()).toBe(404);
   const photo = await upload(img);
   content.photos = [{ id: photo.id, caption: "A garden" }];
+  const staff = await playwright.request.newContext();
+  await register(staff, true);
+  await call(request, "save", { id, revision: 1, content });
   const purchase = {
+    ...accepted,
     id,
-    revision: 1,
-    content,
-    email: "guest@example.com",
+    revision: 2,
+    expected: 49900,
     price: 1,
     payment_status: "paid",
   };
-  await call(
-    request,
-    "checkout",
-    { ...purchase, content: { ...content, name: "" } },
-    400,
-  );
-  const { access, orderId } = await call(request, "checkout", purchase);
+  await call(request, "checkout", { ...purchase, terms: false }, 400);
+  const { orderId } = await call(request, "checkout", purchase);
+  const { access } = await call(request, "details", { id: orderId });
   await call(request, "save", { id, revision: 2, content }, 403);
   await call(request, "delete-photo", { id: photo.id }, 403);
   const pending = (await call(stranger, "order", { access })).orders[0];
@@ -126,7 +204,12 @@ test("Guest recovery, media isolation, passwords, payment, lifecycle and RSVP", 
   expect(pending.total_paise).toBe(49900);
   const gift = { id: pending.gift_id };
   await call(stranger, "preview", gift, 403);
-  await call(stranger, "simulate", gift, 403);
+  await call(
+    stranger,
+    "admin-change",
+    { op: "workflow", action: "approve", id: orderId },
+    403,
+  );
   await call(request, "disable", gift, 403);
   await call(
     stranger,
@@ -134,23 +217,16 @@ test("Guest recovery, media isolation, passwords, payment, lifecycle and RSVP", 
     { id: orderId, kind: "change", message: "Please change" },
     403,
   );
-  const db = new Client({
-    user: "cwl",
-    database: "postgres",
-    port: 55439,
-    host: "127.0.0.1",
-    password: readFileSync(
-      join(homedir(), ".connectwithlove/test/local.key"),
-      "utf8",
-    ),
-  });
+  const db = testDb();
   await db.connect();
   try {
-    const { token } = (
+    let { token } = (
       await db.query("select token from gifts where id=$1", [gift.id])
     ).rows[0];
     await call(stranger, "gift", { token }, 404);
-    await call(request, "simulate", gift);
+    await submitPayment(request, orderId);
+    await approve(staff, orderId);
+    token = (await call(request, "details", { id: orderId })).token;
     await call(stranger, "gift", { token }, 401);
     await call(stranger, "gift", { token, password: "wrong" }, 401);
     const { data } = await call(stranger, "gift", {
@@ -185,21 +261,32 @@ test("Guest recovery, media isolation, passwords, payment, lifecycle and RSVP", 
       name: "Anya",
       unlock: new Date(Date.now() + 86400000).toISOString().slice(0, 16),
     };
-    const second = await call(request, "checkout", {
+    await call(request, "save", {
       id: next.id,
       revision: 0,
       content: scheduled,
-      email: "other@example.com",
     });
-    const order = (await call(request, "order", { access: second.access }))
-      .orders[0];
-    await call(request, "simulate", { id: order.gift_id });
-    const result = await call(stranger, "order", { access: second.access });
+    const second = await call(request, "checkout", {
+      ...accepted,
+      id: next.id,
+      revision: 1,
+      expected: 14900,
+    });
+    await submitPayment(request, second.orderId);
+    await approve(staff, second.orderId);
+    const result = await call(stranger, "order", {
+      access: (await call(request, "details", { id: second.orderId })).access,
+    });
+    await staff.dispose();
     expect(result.orders).toHaveLength(1);
     await call(stranger, "gift", { token: result.orders[0].token }, 423);
     const secret = readFileSync(
       join(homedir(), ".connectwithlove/test/local.key"),
       "utf8",
+    );
+    await db.query(
+      "update orders set expires_at=now()-interval '1 hour' where id=$1",
+      [orderId],
     );
     const cleanup = await request.post(origin + "/api/cleanup", {
       headers: {
@@ -305,17 +392,55 @@ test("Checkout, local payment, QR and a separate recipient", async ({
   await click("Preview gift");
   await click("Mobile");
   await click("Continue to checkout");
+  await page.getByLabel("Your name").fill("Asha");
+  await page.screenshot({ path: "test-results/checkout.png", fullPage: true });
+  await page.getByLabel(/I have permission/).check();
+  await page.getByLabel(/I accept/).check();
   await page.getByLabel("Order email").fill("sender@example.com");
   await click("Create order");
-  await expect(page.getByText("Your order", { exact: true })).toBeVisible();
-  await page.getByText("My orders in this browser").click();
-  await click("Simulate payment locally");
+  await page
+    .getByLabel("Transaction reference")
+    .fill(randomUUID().replaceAll("-", ""));
+  await click("Submit for verification");
+  await expect(page.getByText("Payment verification pending")).toBeVisible();
+  const admin = await browser.newPage();
+  await register(admin.request, true);
+  const id = page.url().split("/").pop();
+  await admin.goto("/admin/orders/" + id);
+  await admin.getByLabel(/confirm the simulated/).check();
+  await admin.getByRole("button", { name: "Approve payment" }).click();
+  await expect(admin.getByText("DELIVERED · paid")).toBeVisible();
+  await admin.goto("/admin");
+  await expect(admin.getByText("Template popularity")).toBeVisible();
+  await expect(admin.getByRole("link", { name: "Audit logs" })).toBeVisible();
+  expect(
+    await admin.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(1280);
+  await admin.screenshot({
+    path: "test-results/operations.png",
+    animations: "disabled",
+  });
+  await admin.setViewportSize({ width: 360, height: 800 });
+  await admin.goto("/admin/orders");
+  await expect(admin.getByRole("table")).toBeVisible();
+  expect(
+    await admin.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  await admin.close();
+  await click("Refresh order");
   const download = page.waitForEvent("download");
-  await click("Download QR code");
+  await page.getByText("Download QR code").click();
   expect((await download).suggestedFilename()).toContain(".png");
-  const link = await page.locator('a[href^="/gift/"]').getAttribute("href");
+  const greeting = page.waitForEvent("download");
+  await click("Download greeting card");
+  expect((await greeting).suggestedFilename()).toContain("-greeting.png");
+  await page.screenshot({ path: "test-results/delivery.png" });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  const link = await page.getByText(/Preview gift ·/).getAttribute("href");
   const recipient = await browser.newPage();
-  const response = await recipient.goto(origin + link);
+  const response = await recipient.goto(link!);
   expect(response?.headers()["x-robots-tag"]).toContain("noindex");
   expect(await response?.text()).not.toContain("See you by the lake");
   await recipient.getByLabel("Gift password").fill("only for Kavya");
@@ -333,4 +458,252 @@ test("Checkout, local payment, QR and a separate recipient", async ({
     )
     .toBeGreaterThan(0);
   await recipient.close();
+});
+test("Registered checkout, scoped coupons, evidence review, manual delivery and support", async ({
+  request,
+  playwright,
+}) => {
+  const staff = await playwright.request.newContext(),
+    other = await playwright.request.newContext();
+  await register(staff, true);
+  await register(request);
+  const admin = (op: string, body: object, status = 200) =>
+    call(staff, "admin-change", { op, ...body }, status);
+  await call(request, "admin", { area: "payments" }, 403);
+  await call(request, "admin-change", { op: "settings" }, 403);
+  const code = "CWL" + randomUUID().slice(0, 8).toUpperCase();
+  const coupon = {
+    code,
+    type: "percent",
+    amount: 10,
+    minimum: 4900,
+    uses: 1,
+    product: "CWL001",
+    expires: new Date(Date.now() + 86400000).toISOString(),
+  };
+  await admin("coupon", coupon);
+  const draft = await call(request, "open", { slug: "secret-letter" });
+  await call(request, "save", {
+    id: draft.id,
+    revision: 0,
+    content: { ...draft.content, name: "Priya" },
+  });
+  await call(request, "quote", { id: draft.id, code: "INVALID!" }, 400);
+  const quote = await call(request, "quote", { id: draft.id, code });
+  expect(quote.total).toBe(4410);
+  const buy = {
+    id: draft.id,
+    code,
+    ...accepted,
+    expected: quote.total,
+    revision: quote.revision,
+  };
+  await call(request, "checkout", { ...buy, expected: 1 }, 409);
+  const [a, b] = await Promise.all([
+    call(request, "checkout", buy),
+    call(request, "checkout", buy),
+  ]);
+  expect(a.orderId).toBe(b.orderId);
+  const id = a.orderId;
+  const details = () => call(request, "details", { id });
+  const info = await details();
+  expect(info.reference).toMatch(/^CWL-\d{4}-\d{6,}$/);
+  expect(info.intent).toBeUndefined();
+  expect(info.access).toBeNull();
+  await call(other, "details", { id }, 404);
+  await call(other, "details", { reference: info.reference }, 404);
+  await submitPayment(other, id, undefined, 403);
+  const reference = await submitPayment(request, id, undefined, 200, true);
+  await submitPayment(request, id, reference);
+  expect((await details()).status).toBe("PAYMENT_SUBMITTED");
+  const { order } = await call(staff, "admin", { area: "orders", id });
+  expect(order.payments).toHaveLength(1);
+  const payment = order.payments[0].id;
+  const evidence = origin + "/api/evidence/" + payment;
+  expect((await request.get(evidence)).status()).toBe(404);
+  expect((await staff.get(evidence)).status()).toBe(200);
+  await admin("workflow", { action: "approve", payment, id }, 400);
+  await admin("workflow", { action: "publish", id }, 409);
+  await admin("workflow", {
+    action: "reject",
+    payment,
+    id,
+    note: "No deposit found",
+  });
+  expect((await staff.get(evidence)).status()).toBe(404);
+  expect((await details()).status).toBe("AWAITING_PAYMENT");
+  await submitPayment(request, id, reference, 409);
+  await submitPayment(request, id);
+  await approve(staff, id, true);
+  expect((await details()).token).toBeNull();
+  for (const action of ["process", "ready", "publish", "publish"])
+    await admin("workflow", { id, action });
+  const delivered = await details();
+  expect(delivered.token).toBeTruthy();
+  expect(delivered.history.map((h: { status: string }) => h.status)).toEqual([
+    "DRAFT",
+    "AWAITING_PAYMENT",
+    "PAYMENT_SUBMITTED",
+    "AWAITING_PAYMENT",
+    "PAYMENT_SUBMITTED",
+    "PAYMENT_VERIFIED",
+    "PROCESSING",
+    "READY",
+    "DELIVERED",
+  ]);
+  await call(request, "request", {
+    kind: "change",
+    id,
+    message: "Please adjust timing",
+  });
+  expect((await details()).status).toBe("REVISION_REQUESTED");
+  await admin("workflow", { id, action: "finishRevision" });
+  await admin("workflow", { id, action: "extend", days: 3 });
+  expect(
+    Date.parse((await details()).expires_at) - Date.parse(delivered.expires_at),
+  ).toBe(259200000);
+  await call(request, "request", {
+    kind: "review",
+    id,
+    rating: 5,
+    message: "Great test gift",
+  });
+  const reviews = await call(staff, "admin", { area: "reviews", q: id });
+  await admin("review", { id: reviews.rows[0].id, state: "feature" });
+  const next = await call(request, "open", { slug: "secret-letter" });
+  await call(request, "save", {
+    id: next.id,
+    revision: 0,
+    content: { ...next.content, name: "Aman" },
+  });
+  await call(request, "quote", { id: next.id, code }, 409);
+  await admin("coupon", {
+    ...coupon,
+    code: code + "F",
+    type: "fixed",
+    amount: 900,
+  });
+  expect(
+    (await call(request, "quote", { id: next.id, code: code + "F" })).total,
+  ).toBe(4000);
+  const second = await call(request, "checkout", {
+    ...buy,
+    code: "",
+    id: next.id,
+    expected: 4900,
+  });
+  await submitPayment(request, second.orderId, reference, 409);
+  await admin("workflow", { id: second.orderId, action: "cancel" });
+  await call(request, "request", {
+    kind: "refund",
+    id,
+    message: "Return payment",
+  });
+  await admin("workflow", {
+    action: "refund",
+    id,
+    checked: true,
+    note: randomUUID(),
+  });
+  await call(other, "gift", { token: delivered.token }, 404);
+  await call(request, "request", {
+    kind: "deletion",
+    id,
+    message: "Erase memories",
+  });
+  await admin("workflow", {
+    action: "deleteGift",
+    id,
+    checked: true,
+    note: info.reference,
+  });
+  expect((await details()).gift_id).toBeNull();
+  await call(request, "support", {
+    name: "Asha",
+    email: "test@example.com",
+    message: "Gift for a friend",
+    custom: true,
+    delivery: "2035-01-01",
+    budget: 700,
+    notes: "Purple",
+    occasion: "Birthday",
+  });
+  await call(request, "support", {
+    name: "Asha",
+    email: "test@example.com",
+    message: "Hello there",
+    custom: false,
+  });
+  for (const area of [
+    "overview",
+    "payments",
+    "analytics",
+    "templates",
+    "media",
+    "reviews",
+    "requests",
+    "messages",
+    "settings",
+    "orders",
+    "audit-logs",
+    "customers",
+    "gifts",
+    "coupons",
+  ])
+    await call(staff, "admin", { area });
+  const { config, live } = await call(staff, "admin", { area: "settings" });
+  expect(live).toBe(false);
+  await admin("settings", { config }, 400);
+  await admin(
+    "settings",
+    { config: { ...config, UPI_PAYEE_NAME: "Test" }, confirm: "SAVE SETTINGS" },
+    400,
+  );
+  await admin("settings", { config, confirm: "SAVE SETTINGS" });
+  const templates = await call(staff, "admin", {
+    area: "templates",
+    q: "CWL001",
+  });
+  const { template: t, versions } = await call(staff, "admin", {
+    area: "templates",
+    id: templates.rows[0].id,
+  });
+  const v = versions.find((v: { published: boolean }) => v.published);
+  const settings = {
+    ...t,
+    preview: "/previews/secret-letter.webp",
+    photos: v.max_photos,
+    days: v.validity_days,
+    price: v.price_paise,
+  };
+  await admin(
+    "template",
+    { ...settings, preview: "https://example.com/unsafe.svg" },
+    400,
+  );
+  await admin("template", settings);
+  await staff.dispose();
+  await other.dispose();
+});
+test("UPI intent encodes the exact amount and the production guard defaults to off", () => {
+  // In-memory serialization only. Never open an intent or set a payment destination.
+  const config = {
+    UPI_ID: "",
+    UPI_PAYEE_NAME: "Sample & Co",
+    PAYMENT_ENABLED: true,
+  };
+  const reference = "CWL-2026-000000001";
+  const url = new URL(manualUPI.intent(config, reference, 4410));
+  expect(url.protocol).toBe("upi:");
+  expect(url.hostname).toBe("pay");
+  expect(Object.fromEntries(url.searchParams)).toEqual({
+    pa: "",
+    pn: "Sample & Co",
+    tr: reference,
+    tn: reference,
+    cu: "INR",
+    am: "44.10",
+  });
+  expect(enabled("production", config, process.env)).toBe(false);
+  expect(enabled("local", config, process.env)).toBe(false);
 });

@@ -1,3 +1,5 @@
+import { business } from "@/server/business";
+import { connection } from "next/server";
 import "@fontsource-variable/playfair-display";
 import "@fontsource-variable/playfair-display/wght-italic.css";
 import "@fontsource-variable/plus-jakarta-sans";
@@ -11,10 +13,16 @@ export const metadata = {
   title: site.name + " · Personalized Digital Gifts",
   description: site.tagline,
 };
-function Brand() {
+function Brand({ name }: { name: string }) {
   return (
     <Link href="/" className="brand">
-      ConnectWith<em>Love</em>
+      {name === site.name ? (
+        <>
+          ConnectWith<em>Love</em>
+        </>
+      ) : (
+        name
+      )}
     </Link>
   );
 }
@@ -25,7 +33,13 @@ function links(group: Record<string, string>) {
     </Link>
   ));
 }
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  await connection();
+  const c = await business();
   return (
     <html lang="en-IN">
       <body>
@@ -34,12 +48,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </a>
         <div className="notice">
           <Sparkles size={14} />
-          Personalized digital surprises starting at ₹49
+          {c.maintenance
+            ? "Store maintenance · checkout paused"
+            : c.announcement}
           <Sparkles size={14} />
         </div>
         <header>
           <div className="wrap bar">
-            <Brand />
+            <Brand name={c.name} />
             <nav>{links(site.nav)}</nav>
             <div className="actions">
               <Link aria-label="Wishlist" href="/wishlist">
@@ -66,9 +82,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <footer>
           <div className="wrap foot">
             <div>
-              <Brand />
+              <Brand name={c.name} />
               <p>{site.tagline}</p>
-              <a href={"mailto:" + site.email}>{site.email}</a>
+              <a href={"mailto:" + c.SUPPORT_EMAIL}>{c.SUPPORT_EMAIL}</a>
+              {c.BUSINESS_WHATSAPP && (
+                <a href={"https://wa.me/" + c.BUSINESS_WHATSAPP}>
+                  WhatsApp support
+                </a>
+              )}
+              {c.instagram && <a href={c.instagram}>Instagram</a>}
+              {c.facebook && <a href={c.facebook}>Facebook</a>}
             </div>
             {Object.entries({
               Explore: site.nav,

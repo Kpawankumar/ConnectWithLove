@@ -14,8 +14,8 @@ Open [localhost](http://localhost:3000) using that exact origin. The dev command
 
 1. Open [the editor](http://localhost:3000/customize/secret-letter) and fill in a name. Wait for Saved, reload or resume from My account → Drafts. A newer save in another tab produces a conflict. Reload to recover the stored revision.
 2. Choose photos and approve each crop. Review sample content before ordering. Use the Privacy step to set a password and a scheduled opening in India time. Use Save draft or Preview gift to commit a new password.
-3. Continue through the interactive preview to checkout. Save the guest order URL before signing in, clearing cookies or ending a session. Guest draft and favorite transfers exclude previous orders.
-4. In the original browser open [Orders](http://localhost:3000/account/orders) and choose Simulate payment locally. Download a QR or open the gift URL in a private window. Localhost links are intended for this machine. No payment or email is sent.
+3. Continue through checkout and save the guest order URL before signing in, clearing cookies or ending a session. Guest draft and favorite transfers exclude previous orders. Submit a fictional unique alphanumeric transaction reference in the local simulation.
+4. In a separate browser, follow [local admin setup](ADMIN_GUIDE.md). Review the simulated receipt in /admin/payments and approve it. Return to the original order, refresh and download a QR or greeting card. Open the recipient URL in a private window. Localhost links are intended for this machine. No money or message is sent.
 5. Try [registration](http://localhost:3000/auth) with a fictional email and a unique test password. Development shows the one-time email code on screen. Codes expire in 15 minutes. Treat all local accounts as demonstration data. Never expose this mode to a network.
 
 ## Data and checks

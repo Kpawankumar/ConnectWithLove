@@ -1,3 +1,4 @@
+import { database } from "@/server/core";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -18,6 +19,12 @@ import { Grid } from "@/components/Market";
 import { FAQ, Pricing, Steps, Reviews } from "@/components/Sections";
 export default async function Home() {
   const products = await catalog();
+  const featured = products.filter((p) => p.featured);
+  const reviews = (
+    await database().query(
+      "select r.approved,r.body as text,'Verified customer' as author from reviews r join orders o on o.id=r.order_id where r.approved and r.featured and o.payment_status='paid' order by r.updated_at desc limit 6",
+    )
+  ).rows;
   return (
     <>
       <div className="hero">
@@ -107,7 +114,7 @@ export default async function Home() {
             View all →
           </Link>
         </div>
-        <Grid items={products.slice(0, 3)} />
+        <Grid items={featured.length ? featured : products.slice(0, 3)} />
       </section>
       <Steps />
       <div className="tint">
@@ -144,7 +151,7 @@ export default async function Home() {
           )}
         </div>
       </section>
-      <Reviews reviews={[]} />
+      <Reviews reviews={reviews} />
       <FAQ />
       <section className="center tint">
         <h2>Make someone’s day.</h2>

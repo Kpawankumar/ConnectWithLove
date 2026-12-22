@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { site } from "@/config/site";
+import { api, explain } from "@/lib/api";
 const schema = z.object({
   name: z.string().trim().min(1, "Please enter a name.").max(40),
   message: z
@@ -14,7 +14,9 @@ const schema = z.object({
     .max(300),
 });
 type Values = z.infer<typeof schema>;
-export function Form({ subject }: { subject: string }) {
+export function Form({ subject, email }: { subject: string; email: string }) {
+  const custom = subject === "Custom request";
+  const [notice, show] = useState("");
   const {
     register,
     handleSubmit,
@@ -23,16 +25,27 @@ export function Form({ subject }: { subject: string }) {
   const [values, set] = useState<Values>();
   return (
     <div id="customize" className="stack">
-      <p>
-        {"Prepare an email to " +
-          site.email +
-          ". You’ll review and send it in your own email app."}
+      <p role="status">
+        {notice || "Submit here or prepare an email to " + email + "."}
       </p>
       <form
         hidden={!!values}
-        onSubmit={handleSubmit((data) => {
-          set(data);
-        })}
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const form = e.currentTarget;
+          const values = new FormData(form);
+          try {
+            await api("support", {
+              ...Object.fromEntries(values),
+              budget: Number(values.get("budget")),
+              custom,
+            });
+            form.reset();
+            show("Thank you. Your request has been received.");
+          } catch (err) {
+            show(explain(err));
+          }
+        }}
       >
         <label>
           Your name
@@ -45,7 +58,7 @@ export function Form({ subject }: { subject: string }) {
         <span role="alert">{errors.name?.message}</span>
         <label>
           {subject === "Custom request"
-            ? "Tell us about the occasion, date and design"
+            ? "Website requirements"
             : "How can we help?"}
           <textarea
             aria-invalid={!!errors.message}
@@ -55,7 +68,44 @@ export function Form({ subject }: { subject: string }) {
           />
         </label>
         <span role="alert">{errors.message?.message}</span>
-        <button className="btn">Prepare email</button>
+        <label>
+          Contact email
+          <input type="email" name="email" required maxLength={254} />
+        </label>
+        {custom && (
+          <>
+            <label>
+              Occasion
+              <input name="occasion" required maxLength={100} />
+            </label>
+            <label>
+              Preferred delivery date
+              <input name="delivery" type="date" required />
+            </label>
+            <label>
+              Budget in rupees
+              <input
+                name="budget"
+                type="number"
+                min={1}
+                max={1000000}
+                required
+              />
+            </label>
+            <label>
+              Additional notes
+              <input name="notes" maxLength={1000} />
+            </label>
+          </>
+        )}
+        <button className="btn">Submit request</button>
+        <button
+          className="pink"
+          type="button"
+          onClick={handleSubmit((data) => set(data))}
+        >
+          Prepare email
+        </button>
       </form>
       {values && (
         <>
@@ -63,7 +113,7 @@ export function Form({ subject }: { subject: string }) {
             className="btn"
             href={
               "mailto:" +
-              site.email +
+              email +
               "?subject=" +
               encodeURIComponent(subject || "Contact") +
               "&body=" +

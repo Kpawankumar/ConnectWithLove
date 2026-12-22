@@ -24,6 +24,7 @@ export const site = {
   },
   support: {
     "My account": "/account",
+    "Track order": "/track-order",
     "My Orders": "/account/orders",
     Wishlist: "/wishlist",
     "Custom request": "/custom-request",

@@ -1,0 +1,215 @@
+body:has(.operations) > :is(.notice, header, footer) {
+  display: none;
+}
+.operations {
+  display: grid;
+  grid-template-columns: 238px minmax(0, 1fr);
+  background: #faf7f5;
+  min-height: 100svh;
+  color: #392936;
+  font-size: 14px;
+}
+.operations aside {
+  background: #331f30;
+  color: white;
+  padding: 32px 24px;
+}
+.operations aside nav {
+  display: grid;
+  gap: 2px;
+}
+.operations aside strong {
+  color: #fff1f5;
+  font: 600 24px var(--serif);
+  display: block;
+  margin-bottom: 22px;
+}
+.operations aside select {
+  display: none;
+}
+.operations aside a {
+  display: block;
+  color: #f5e7eb;
+  padding: 9px 14px;
+  border-radius: 9px;
+  min-height: 40px;
+}
+.operations aside a:hover,
+.operations aside a[aria-current] {
+  background: #63384f;
+  color: white;
+}
+.operations section {
+  min-width: 0;
+  padding: clamp(16px, 4vw, 60px);
+  overflow-wrap: anywhere;
+}
+.operations h1 {
+  margin: 8px 0 20px;
+  font-size: clamp(32px, 5vw, 50px);
+}
+.operations h2 {
+  font-size: 26px;
+  margin: 22px 0 14px;
+}
+.operations fieldset {
+  min-width: 0;
+}
+.operations .metrics {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.operations :is(.metrics > div, .table-scroll, article, .panel) {
+  border: 1px solid #e8dce1;
+  border-radius: 16px;
+  padding: 20px;
+  background: white;
+}
+.metrics strong {
+  display: block;
+  font-size: 24px;
+}
+.operations div.table-scroll {
+  overflow: auto;
+  padding: 0;
+}
+.operations table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+.operations article {
+  gap: 12px;
+  align-items: stretch;
+  box-shadow: none;
+}
+.operations article form {
+  width: 100%;
+}
+.operations .filters input {
+  border: 1px solid #dfc9d0;
+  padding: 10px;
+}
+.operations .metrics strong {
+  color: #562439;
+}
+.operations :is(th, td) {
+  padding: 14px;
+  border-bottom: 1px solid #ede2e6;
+  min-width: 112px;
+  max-width: 340px;
+}
+.operations th {
+  background: #f6ebf0;
+}
+.operations td {
+  font-size: 13px;
+}
+.operations td textarea {
+  min-width: 160px;
+}
+.operations .pill {
+  display: inline-block;
+  background: #f8edf1;
+  color: #802749;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.operations :is(button, section a, summary) {
+  color: var(--deep);
+  font-weight: 650;
+  cursor: pointer;
+  display: inline-block;
+  padding: 10px 8px;
+}
+.operations button {
+  background: #fff3f5;
+  border-radius: 10px;
+  margin: 4px;
+}
+.operations button:hover,
+.operations .panel button {
+  color: white;
+  background: var(--deep);
+}
+.operations button:disabled {
+  opacity: 0.5;
+}
+.operations :is(.filters, article form) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0;
+}
+.operations .filters input {
+  width: min(210px, 100%);
+}
+.operations .panel {
+  max-width: 670px;
+  display: grid;
+  gap: 15px;
+}
+.operations input[type="checkbox"] {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  margin: 4px 7px;
+  accent-color: var(--deep);
+}
+.operations input:not([type="checkbox"]),
+.operations textarea,
+.operations select {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+}
+.operations label {
+  min-width: 0;
+}
+.operations [role="status"] {
+  position: sticky;
+  top: 0;
+  background: #faf7f5;
+  color: var(--deep);
+  font-weight: 700;
+  z-index: 1;
+}
+@media (max-width: 950px) {
+  .operations .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 800px) {
+  .operations .metrics > div {
+    padding: 14px;
+  }
+  .metrics strong {
+    font-size: 19px;
+  }
+  .operations {
+    display: block;
+  }
+  .operations aside {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 16px;
+  }
+  .operations aside strong {
+    margin: 0;
+  }
+  .operations aside select {
+    display: block;
+    width: auto;
+    color: #331f30;
+    background: white;
+  }
+  .operations aside nav {
+    display: none;
+  }
+}

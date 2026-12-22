@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { findProduct } from "@/data/products";
-import { compose, draftSchema, initial, validate } from "@/templates/draft";
+import { draftSchema, initial } from "@/templates/draft";
 import { type GiftData } from "@/templates/model";
 import {
   database,
@@ -16,14 +16,15 @@ import {
   type User,
 } from "./core";
 import { signed } from "./storage";
+import { published } from "./catalog";
 import { settings } from "./env";
 export async function openDraft(user: User, slug: string, id?: string) {
-  const p = findProduct(slug);
+  const p = await published(slug);
   requireThat(p, "Design unavailable.", 404);
   return transaction(async (db) => {
     const version = (
       await db.query(
-        "select v.id from template_versions v join templates t on t.id=v.template_id where t.code=$1 and v.version=$2 and v.published and t.published",
+        "select v.id from template_versions v join templates t on t.id=v.template_id where t.code=$1 and v.renderer_version=$2 and v.published and t.published",
         [p.id, p.templateVersion],
       )
     ).rows[0];
@@ -31,11 +32,19 @@ export async function openDraft(user: User, slug: string, id?: string) {
     await db.query("select id from profiles where id=$1 for update", [user.id]);
     let draft = (
       await db.query(
-        "select id,content,revision,password_hash is not null as protected from gift_drafts where owner_id=$1 and version_id=$2 and not locked and expires_at>now() and ($3::uuid is null or id=$3) order by updated_at desc limit 1",
+        "select id,content,revision,version_id,password_hash is not null as protected from gift_drafts where owner_id=$1 and version_id in(select id from template_versions where template_id=(select template_id from template_versions where id=$2)) and not locked and expires_at>now() and ($3::uuid is null or id=$3) order by updated_at desc limit 1",
         [user.id, version.id, id],
       )
     ).rows[0];
     if (id) requireThat(draft);
+    if (draft && draft.version_id !== version.id) {
+      const changed = await db.query(
+        "update gift_drafts set version_id=$2,revision=revision+1 where id=$1 and not locked returning revision",
+        [draft.id, version.id],
+      );
+      requireThat(changed.rowCount);
+      draft.revision = changed.rows[0].revision;
+    }
     if (!draft)
       draft = (
         await db.query(
@@ -65,20 +74,18 @@ export async function openDraft(user: User, slug: string, id?: string) {
     };
   });
 }
-export async function saveDraft(user: User, input: unknown, checkout: boolean) {
+export async function saveDraft(user: User, input: unknown) {
   const {
     id,
     revision,
     content: f,
     password,
-    email,
   } = z
     .object({
       id: z.uuid(),
       revision: z.number().int().nonnegative(),
       content: draftSchema,
       password: z.string().max(128).optional(),
-      email: z.email().max(254).optional(),
     })
     .parse(input);
   const passwordHash = password
@@ -87,7 +94,7 @@ export async function saveDraft(user: User, input: unknown, checkout: boolean) {
   return transaction(async (db) => {
     const row = (
       await db.query(
-        `select d.*,t.slug,v.price_paise,v.max_photos,v.validity_days,v.version from gift_drafts d join template_versions v on d.version_id=v.id join templates t on t.id=v.template_id
+        `select d.*,t.slug,v.price_paise,v.max_photos,v.validity_days,v.renderer_version from gift_drafts d join template_versions v on d.version_id=v.id join templates t on t.id=v.template_id
 where d.id=$1 and d.owner_id=$2 and not d.locked and d.expires_at>now() and t.published and v.published for update of d`,
         [id, user.id],
       )
@@ -100,11 +107,7 @@ where d.id=$1 and d.owner_id=$2 and not d.locked and d.expires_at>now() and t.pu
     );
     const p = findProduct(row.slug);
     requireThat(
-      p &&
-        p.templateVersion === row.version &&
-        p.price * 100 === row.price_paise &&
-        p.maximumPhotos === row.max_photos &&
-        p.validityDays === row.validity_days,
+      p && p.templateVersion === row.renderer_version,
       "Catalog changed. Refresh this design.",
       409,
     );
@@ -116,64 +119,16 @@ where d.id=$1 and d.owner_id=$2 and not d.locked and d.expires_at>now() and t.pu
     requireThat(
       new Set(ids).size === ids.length &&
         ids.every((i) => media.rows.some((r) => r.id === i)) &&
-        ids.length <= p.maximumPhotos,
+        ids.length <= row.max_photos,
       "Invalid photo selection.",
       400,
     );
     const hash = f.protect ? passwordHash || row.password_hash : null;
     await db.query(
-      "update gift_drafts set content=$2,password_hash=$3,revision=revision+1,expires_at=now()+interval '30 days',locked=$4 where id=$1",
-      [id, f, hash, checkout],
+      "update gift_drafts set content=$2,password_hash=$3,revision=revision+1,expires_at=now()+interval '30 days' where id=$1",
+      [id, f, hash],
     );
-    if (!checkout) return { revision: revision + 1, protected: !!hash };
-    requireThat(!f.protect || hash, "Set a gift password.", 400);
-    requireThat(email, "Enter a contact email.", 400);
-    for (let step = 0; step < 5; step++) {
-      const issue = validate(p, f, step);
-      requireThat(!issue, issue || "", 400);
-    }
-    const data = compose(p, f);
-    requireThat(
-      data.success && ids.length === media.rows.length,
-      "Review your draft and photos.",
-      400,
-    );
-    const unlock = f.unlock ? new Date(f.unlock + "+05:30") : null;
-    requireThat(
-      !unlock || unlock.getTime() < Date.now() + 366 * 86400000,
-      "Choose an unlock date within one year.",
-      400,
-    );
-    const expiry = new Date(
-      Math.max(Date.now(), unlock?.getTime() || 0) +
-        row.validity_days * 86400000,
-    );
-    const access = user.guest ? token() : null;
-    const order = (
-      await db.query(
-        "insert into orders(owner_id,email,total_paise,access_token,expires_at) values($1,$2,$3,$4,$5) returning id",
-        [user.id, email, row.price_paise, access, expiry],
-      )
-    ).rows[0];
-    await db.query(
-      "insert into order_items(order_id,draft_id,version_id,price_paise) values($1,$2,$3,$4)",
-      [order.id, id, row.version_id, row.price_paise],
-    );
-    await db.query(
-      "insert into gifts(owner_id,order_id,draft_id,version_id,token,snapshot,password_hash,unlock_at,expires_at) values($1,$2,$3,$4,$5,$6,$7,$8,$9)",
-      [
-        user.id,
-        order.id,
-        id,
-        row.version_id,
-        token(),
-        data.data,
-        hash,
-        unlock,
-        expiry,
-      ],
-    );
-    return { orderId: order.id, access };
+    return { revision: revision + 1, protected: !!hash };
   });
 }
 const giftSql =
@@ -184,13 +139,13 @@ export async function accessGift(key: string, pass?: string) {
   requireThat(
     row &&
       row.payment_status === "paid" &&
-      row.status === "delivered" &&
+      ["DELIVERED", "REVISION_REQUESTED", "EXPIRED"].includes(row.status) &&
       !row.disabled,
     "This gift is unavailable.",
     404,
   );
   requireThat(
-    row.expires_at > Date.now(),
+    row.status !== "EXPIRED" && row.expires_at > Date.now(),
     "This gift has expired. Thank you for sharing this memory.",
     410,
   );
@@ -249,24 +204,10 @@ export async function manage(user: User, op: string, id: string) {
       )
     ).rows[0];
     requireThat(row);
-    if (op === "simulate") {
-      requireThat(
-        settings().CWL_MODE === "local" &&
-          row.payment_status === "unpaid" &&
-          row.status === "pending" &&
-          row.expires_at > Date.now(),
-      );
-      await db.query(
-        "insert into payments(order_id,provider,reference,amount_paise,status) select id,'local',$2,total_paise,'paid' from orders where id=$1",
-        [row.order_id, token()],
-      );
-      await db.query(
-        "update orders set payment_status='paid',status='delivered' where id=$1",
-        [row.order_id],
-      );
-    } else if (op === "regenerate" || op === "revoke") {
+    if (op === "regenerate" || op === "revoke") {
       requireThat(
         row.payment_status === "paid" &&
+          ["DELIVERED", "REVISION_REQUESTED"].includes(row.status) &&
           !row.disabled &&
           row.expires_at > Date.now(),
       );
@@ -293,8 +234,8 @@ export async function dashboard(user: User | null, access?: string) {
   const db = database();
   const orders = (
     await db.query(
-      `select o.id,o.created_at,o.total_paise,o.status,o.payment_status,o.access_token,g.id as gift_id,g.unlock_at,g.expires_at,g.disabled,g.revoked,g.expires_at<=now() as expired,t.name,t.slug,case when o.payment_status='paid' and o.status='delivered' and not g.revoked and not g.disabled and g.expires_at>now() then g.token end as token
-from orders o join gifts g on o.id=g.order_id join template_versions v on g.version_id=v.id join templates t on t.id=v.template_id where case when $2::text is null then o.owner_id=$1 else o.access_token=$2 and o.expires_at>now() end order by o.created_at desc`,
+      `select o.id,o.reference,o.created_at,o.total_paise,o.status,o.payment_status,o.access_token,g.id as gift_id,g.unlock_at,o.expires_at,g.disabled,g.revoked,o.expires_at<=now() as expired,o.receipt->>'name' as name,t.slug,case when o.payment_status='paid' and o.status in ('DELIVERED','REVISION_REQUESTED') and not g.revoked and not g.disabled and g.expires_at>now() then g.token end as token
+from orders o join order_items i on i.order_id=o.id left join gifts g on o.id=g.order_id join template_versions v on i.version_id=v.id join templates t on t.id=v.template_id where case when $2::text is null then o.owner_id=$1 else o.access_token=$2 and o.expires_at>now() end order by o.created_at desc`,
       [user?.id, access],
     )
   ).rows;

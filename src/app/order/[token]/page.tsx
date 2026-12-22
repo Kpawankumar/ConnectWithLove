@@ -1,8 +1,8 @@
-import Dashboard from "@/components/Dashboard";
+import OrderView from "@/components/Order";
 export default async function Order({
   params,
 }: {
   params: Promise<{ token: string }>;
 }) {
-  return <Dashboard tab="orders" access={(await params).token} />;
+  return <OrderView access={(await params).token} />;
 }
