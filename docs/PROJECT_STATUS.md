@@ -1,4 +1,12 @@
-# Phase 4 status
+# Phase 5 status
+
+The local implementation covers the storefront, all 15 interactive templates, private customization and delivery, manual payment workflows and operations. Phase 5 adds five occasion guides, configurable policies, SEO metadata and discovery, cache isolation, image and storage limits, cleanup previews, cross-browser fixes and Netlify deployment preparation.
+
+See the [test report](FINAL_TEST_REPORT.md), [route map](PROJECT_OVERVIEW.md), [deployment guide](DEPLOYMENT.md) and [launch checklist](LAUNCH_CHECKLIST.md). The repository is private. No hosted preview or public deployment has been made. Live collection remains disabled. Supabase setup, real mail, the founder grant, host verification, backup rehearsal, policy approval and actual merchant verification are external launch steps.
+
+Lint, strict type checking, 4 unit checks, the optimized build and the 46-test Playwright suite passed locally. Extended browser runs passed 25 checks each in Firefox and WebKit. The local Lighthouse homepage run scored 91 performance and 100 for accessibility, best practices and SEO. Production readiness remains blocked by missing external configuration.
+
+## Earlier implementation history
 
 The storefront and template engine run locally. The private repository is [Kpawankumar/ConnectWithLove](https://github.com/Kpawankumar/ConnectWithLove). No public deployment has been made.
 
@@ -21,7 +29,7 @@ Separately verified commercial version changes, stale draft rejection, restorati
 
 Read the [admin guide](ADMIN_GUIDE.md), [payment guide](PAYMENTS.md), [state transitions](ORDER_WORKFLOW.md), [support procedures](CUSTOMER_SUPPORT.md) and [operating checklist](BUSINESS_OPERATIONS.md).
 
-No verified UPI account or production Supabase credentials were supplied. Hosted migrations, founder bootstrap, hosted storage and email, bank compatibility and receipt verification remain untested. The UPI test only serializes parameters offline. Production needs matching confirmed settings and a server enable switch. External refunds and support replies are manual. No automated external delivery provider, hosted scheduler or public deployment was enabled. Phase 5 is the release review.
+No verified UPI account or production Supabase credentials were supplied. Hosted migrations, founder bootstrap, hosted storage and email, bank compatibility and receipt verification remain untested. The UPI test only serializes parameters offline. Production needs matching confirmed settings and a server enable switch. External refunds and support replies are manual. No automated external delivery provider, hosted scheduler or public deployment was enabled. The Phase 5 release review follows these historical checks.
 
 ## Phase 3 delivery
 

@@ -1,3 +1,4 @@
+import { limits } from "./limits";
 import "server-only";
 import sharp from "sharp";
 import { mkdir, readFile, writeFile, rm } from "node:fs/promises";
@@ -55,8 +56,11 @@ export async function upload(user: User, id: string, request: Request) {
   let bytes: Buffer;
   try {
     const raw = Buffer.from(await request.arrayBuffer());
-    requireThat(raw.length <= 5242880);
-    const image = sharp(raw, { limitInputPixels: 20000000, failOn: "warning" });
+    requireThat(raw.length <= limits().imageBytes);
+    const image = sharp(raw, {
+      limitInputPixels: limits().pixels,
+      failOn: "warning",
+    });
     const meta = await image.metadata();
     requireThat(
       ["png", "webp", "jpeg"].includes(meta.format) &&
@@ -70,10 +74,10 @@ export async function upload(user: User, id: string, request: Request) {
       .resize(1920, 1920, { fit: "inside", withoutEnlargement: true })
       .webp({ quality: 84 })
       .toBuffer();
-    requireThat(bytes.length <= 5242880);
+    requireThat(bytes.length <= limits().imageBytes);
   } catch {
     throw new Problem(
-      "Use a still JPG, PNG or WebP under 5 MB and 20 megapixels.",
+      "Use a still JPG, PNG or WebP within the configured file and pixel limits.",
     );
   }
   const media = randomUUID(),
@@ -104,9 +108,18 @@ export async function upload(user: User, id: string, request: Request) {
         [id],
       );
       requireThat(
-        count.rows.length < r.rows[0].max_photos,
+        count.rows.length < Math.min(r.rows[0].max_photos, limits().uploads),
         "Photo limit reached.",
         400,
+      );
+      await db.query("select pg_advisory_xact_lock(50902)");
+      const total = await db.query(
+        "select coalesce(sum(bytes),0) as used from gift_media",
+      );
+      requireThat(
+        Number(total.rows[0].used) + bytes.length <= limits().mediaBytes,
+        "Photo storage is full. Please contact support.",
+        409,
       );
       await db.query(
         "insert into gift_media(id,owner_id,draft_id,storage_path,bytes) values($1,$2,$3,$4,$5)",
@@ -138,30 +151,61 @@ export async function erase(user: User, id: string) {
   await remove(path);
   return {};
 }
-export async function cleanup() {
-  const db = database();
-  await db.query(
-    "delete from sessions where expires_at<now();delete from request_limits where expires_at<now()",
-  );
-  await db.query("delete from payment_evidence where expires_at<=now()");
-  await db.query(
-    "update orders set status='EXPIRED' where expires_at<=now() and status in ('AWAITING_PAYMENT','DELIVERED','REVISION_REQUESTED')",
-  );
-  await db.query(`with removed as (delete from gift_media m using gift_drafts d where m.draft_id=d.id and
-((not d.locked and d.expires_at<now()) or exists(select from gifts g join orders o on o.id=g.order_id where g.draft_id=d.id and o.status in ('EXPIRED','CANCELLED','REFUNDED')) or (m.created_at<now()-interval '1 day' and not d.locked and not coalesce(d.content->'photos','[]') @> jsonb_build_array(jsonb_build_object('id',m.id)))) returning m.storage_path)
-insert into media_cleanup(storage_path,created_at) select storage_path,now()-interval '2 hours' from removed on conflict do nothing`);
-  await db.query(
-    "delete from gift_drafts where not locked and expires_at<now()",
-  );
-  await db.query(
-    "update gifts set revoked=true where order_id in(select id from orders where status in ('EXPIRED','CANCELLED','REFUNDED')) and not revoked",
-  );
-  await db.query(
-    "delete from wedding_rsvps where gift_id in(select id from gifts where expires_at<now())",
-  );
-  const pending = await db.query(
-    "select storage_path from media_cleanup where created_at<now()-interval '1 hour' limit 100",
-  );
-  for (const row of pending.rows) await remove(row.storage_path);
-  return { removed: pending.rows.length };
+export async function cleanup(apply = false) {
+  const expired =
+    "expires_at<=now() and status in ('AWAITING_PAYMENT','DELIVERED','REVISION_REQUESTED')";
+  const inactive =
+    "status in ('EXPIRED','CANCELLED','REFUNDED') or (" + expired + ")";
+  const abandoned = "not locked and expires_at<=now()";
+  const media = `m.draft_id=d.id and (
+  (not d.locked and d.expires_at<=now()) or
+  exists(select from orders where id in(select order_id from gifts where draft_id=d.id)
+  and (${inactive}) and (status in ('CANCELLED','REFUNDED') or expires_at<=now()-$1*interval '1 day')) or
+  (m.created_at<now()-interval '1 day' and not d.locked and not coalesce(d.content->'photos','[]') @> jsonb_build_array(jsonb_build_object('id',m.id))))`;
+  const queue =
+    "select storage_path from media_cleanup where created_at<now()-interval '1 hour'";
+  const grace = [limits().grace];
+  if (!apply) {
+    const { rows } = await database().query(
+      `select
+     (select count(*) from sessions where expires_at<now()) as sessions,
+     (select count(*) from request_limits where expires_at<now()) as counters,
+     (select count(*) from payment_evidence where expires_at<=now()) as evidence,
+     (select count(*) from orders where ${expired}) as orders,
+     (select count(*) from gift_drafts where ${abandoned}) as drafts,
+     (select count(*) from gift_media m,gift_drafts d where ${media}) as photos,
+     (select count(*) from wedding_rsvps where gift_id in(select id from gifts where expires_at<=now())) as rsvps,
+     (select count(*) from (${queue}) q) as queued`,
+      grace,
+    );
+    return { dryRun: true, eligible: rows[0] };
+  }
+  const pending = await transaction(async (db) => {
+    await db.query(
+      "delete from sessions where expires_at<now();delete from request_limits where expires_at<now()",
+    );
+    await db.query("delete from payment_evidence where expires_at<=now()");
+    await db.query("update orders set status='EXPIRED' where " + expired);
+    await db.query(
+      `with removed as (delete from gift_media m using gift_drafts d where ${media} returning m.storage_path)
+    insert into media_cleanup(storage_path,created_at) select storage_path,now()-interval '2 hours' from removed on conflict do nothing`,
+      grace,
+    );
+    await db.query("delete from gift_drafts where " + abandoned);
+    await db.query(
+      "update gifts set revoked=true where order_id in(select id from orders where status in ('EXPIRED','CANCELLED','REFUNDED')) and not revoked",
+    );
+    await db.query(
+      "delete from wedding_rsvps where gift_id in(select id from gifts where expires_at<=now())",
+    );
+    return db.query(queue + " order by created_at limit 100");
+  });
+  let removed = 0;
+  const until = Date.now() + 30000;
+  for (const row of pending.rows) {
+    if (Date.now() > until) break;
+    await remove(row.storage_path);
+    removed++;
+  }
+  return { dryRun: false, removed };
 }

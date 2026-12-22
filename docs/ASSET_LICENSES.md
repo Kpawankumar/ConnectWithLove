@@ -9,6 +9,8 @@
 | public/audio/0.mp3, 1.mp3, 2.mp3 | Original synthesized melodies. Three 16-note patterns with octave, overtone and lower sine layers, two passes each, rendered as 24 kHz mono and encoded with FFmpeg. The playlist cycles the three recordings for longer albums. | Created for this project from waveforms. No external music, samples or effect packs. FFmpeg is a local encoding tool only. |
 | src/templates/** and src/components/Gift.tsx | Handwritten React, Canvas, SVG and CSS illustrations and animations. The homepage phone plays an additional original Web Audio phrase. | Project code. No downloaded template assets. |
 
+The CL monogram in src/app/icon.svg and public/wordmark-192.png and wordmark-512.png is original project artwork. public/social.jpg is the store sharing image. None of these files contain personalized gift data. The homepage audio fallback uses public/audio/0.mp3.
+
 Original work has no third-party asset URL. Its source is the [private project repository](https://github.com/Kpawankumar/ConnectWithLove). The app supplies no user media rights. Only use photos and audio you have permission to share.
 
 ## Bundled third-party assets

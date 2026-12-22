@@ -1,4 +1,5 @@
 "use client";
+import type { Card } from "@/server/catalog";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, explain } from "@/lib/api";
@@ -50,10 +51,10 @@ const date = (s: string) =>
   });
 export default function Dashboard({
   tab,
-  access,
+  items,
 }: {
   tab: string;
-  access?: string;
+  items: Card[];
 }) {
   const router = useRouter();
   const [account, load] = useState<Account>(),
@@ -63,13 +64,13 @@ export default function Dashboard({
   useEffect(() => {
     const t = setTimeout(
       () =>
-        api<Account>(access ? "order" : "account", { access })
+        api<Account>("account")
           .then(load)
           .catch((e) => note(explain(e))),
       0,
     );
     return () => clearTimeout(t);
-  }, [version, access]);
+  }, [version]);
   async function run(op: string, body: unknown = {}) {
     note("");
     try {
@@ -103,50 +104,43 @@ export default function Dashboard({
     <section className="account-page">
       <small>
         {local ? "Local development · " : ""}
-        {access
-          ? "Private order access"
-          : user?.guest
-            ? "Guest session"
-            : user?.email}
+        {user?.guest ? "Guest session" : user?.email}
       </small>
-      <h1>{access ? "Your order" : user?.display_name || "My account"}</h1>
-      {!access && (
-        <>
-          <div className="row">
-            {user?.admin && (
-              <Link href="/admin" className="btn small">
-                Open admin
-              </Link>
-            )}
-            {user?.guest && (
-              <Link className="btn small" href="/auth">
-                Sign in or register
-              </Link>
-            )}
-            <button onClick={() => run("logout")}>
-              {user?.guest ? "End guest session" : "Sign out"}
-            </button>
-          </div>
-          {user?.guest && (
-            <p>
-              Guest drafts are available in this browser for up to 14 days per
-              session. Save any private order links before leaving or signing
-              in.
-            </p>
+      <h1>{user?.display_name || "My account"}</h1>
+      <>
+        <div className="row">
+          {user?.admin && (
+            <Link href="/admin" className="btn small">
+              Open admin
+            </Link>
           )}
-          <div className="tabs">
-            {Object.entries(tabs).map(([path, label]) => (
-              <Link
-                key={path}
-                href={path ? "/account/" + path : "/account"}
-                aria-current={tab === path ? "page" : undefined}
-              >
-                {label}
-              </Link>
-            ))}
-          </div>
-        </>
-      )}
+          {user?.guest && (
+            <Link className="btn small" href="/auth">
+              Sign in or register
+            </Link>
+          )}
+          <button onClick={() => run("logout")}>
+            {user?.guest ? "End guest session" : "Sign out"}
+          </button>
+        </div>
+        {user?.guest && (
+          <p>
+            Guest drafts are available in this browser for up to 14 days per
+            session. Save any private order links before leaving or signing in.
+          </p>
+        )}
+        <div className="tabs">
+          {Object.entries(tabs).map(([path, label]) => (
+            <Link
+              key={path}
+              href={path ? "/account/" + path : "/account"}
+              aria-current={tab === path ? "page" : undefined}
+            >
+              {label}
+            </Link>
+          ))}
+        </div>
+      </>
       <div className="pink" role="status">
         {notice}
       </div>
@@ -181,7 +175,7 @@ export default function Dashboard({
             <button className="btn">Save profile</button>
           </form>
         ))}
-      {tab === "favorites" && <Market wishlist />}
+      {tab === "favorites" && <Market wishlist items={items} />}
       {(!tab || tab === "drafts") && (
         <>
           <h2>Saved drafts</h2>
@@ -248,9 +242,6 @@ export default function Dashboard({
                   </Link>
                 </>
               )}
-              {access && (
-                <Link href="/account/orders">My orders in this browser</Link>
-              )}
               {o.token && (
                 <>
                   <Link href={"/gift/" + o.token}>
@@ -272,63 +263,61 @@ export default function Dashboard({
                   </button>
                 </>
               )}
-              {!access && (
-                <>
-                  <div className="row">
-                    {o.gift_id && !o.expired && (
-                      <button onClick={() => run("preview", { id: o.gift_id })}>
-                        Preview gift
+              <>
+                <div className="row">
+                  {o.gift_id && !o.expired && (
+                    <button onClick={() => run("preview", { id: o.gift_id })}>
+                      Preview gift
+                    </button>
+                  )}
+                  {o.token && (
+                    <button onClick={() => run("revoke", { id: o.gift_id })}>
+                      Revoke link
+                    </button>
+                  )}
+                  {(o.token || o.revoked) &&
+                    !o.disabled &&
+                    !o.expired &&
+                    o.payment_status === "paid" && (
+                      <button
+                        onClick={() => run("regenerate", { id: o.gift_id })}
+                      >
+                        Regenerate link
                       </button>
                     )}
-                    {o.token && (
-                      <button onClick={() => run("revoke", { id: o.gift_id })}>
-                        Revoke link
-                      </button>
-                    )}
-                    {(o.token || o.revoked) &&
-                      !o.disabled &&
-                      !o.expired &&
-                      o.payment_status === "paid" && (
-                        <button
-                          onClick={() => run("regenerate", { id: o.gift_id })}
-                        >
-                          Regenerate link
-                        </button>
-                      )}
-                  </div>
-                  {replies
-                    .filter((r) => r.gift_id === o.gift_id)
-                    .map((r, i) => (
-                      <p key={i}>
-                        {r.guest} · {r.reply}
-                      </p>
-                    ))}
-                  <details>
-                    <summary>Request changes or deletion</summary>
-                    <form
-                      className="stack"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        run("request", {
-                          id: o.id,
-                          ...Object.fromEntries(new FormData(e.currentTarget)),
-                        });
-                      }}
-                    >
-                      <select aria-label="Request" name="kind">
-                        <option value="change">Change request</option>
-                        <option value="refund">Refund request</option>
-                        <option value="deletion">Deletion request</option>
-                      </select>
-                      <label>
-                        Details
-                        <textarea required maxLength={2000} name="message" />
-                      </label>
-                      <button>Submit request</button>
-                    </form>
-                  </details>
-                </>
-              )}
+                </div>
+                {replies
+                  .filter((r) => r.gift_id === o.gift_id)
+                  .map((r, i) => (
+                    <p key={i}>
+                      {r.guest} · {r.reply}
+                    </p>
+                  ))}
+                <details>
+                  <summary>Request changes or deletion</summary>
+                  <form
+                    className="stack"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      run("request", {
+                        id: o.id,
+                        ...Object.fromEntries(new FormData(e.currentTarget)),
+                      });
+                    }}
+                  >
+                    <select aria-label="Request" name="kind">
+                      <option value="change">Change request</option>
+                      <option value="refund">Refund request</option>
+                      <option value="deletion">Deletion request</option>
+                    </select>
+                    <label>
+                      Details
+                      <textarea required maxLength={2000} name="message" />
+                    </label>
+                    <button>Submit request</button>
+                  </form>
+                </details>
+              </>
             </div>
           ))}
         </>

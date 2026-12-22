@@ -5,7 +5,7 @@
   background-size: 28px 28px;
 }
 .puzzle h1 {
-  font: bold clamp(38px, 5vw, 72px)/1 "Plus Jakarta Sans Variable";
+  font: bold clamp(38px, 5vw, 72px)/1 var(--jakarta);
   letter-spacing: -0.07em;
 }
 .tiles {

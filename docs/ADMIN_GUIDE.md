@@ -32,3 +32,10 @@ Use the sidebar or the mobile page selector. List screens accept search text and
 The registry controls executable designs and absolute photo limits. Catalog versions use the installed renderer version. Admins can switch approved preview artwork and commercial terms. Adding a new renderer or preview asset requires a reviewed source change. Existing receipts and gifts keep their frozen terms.
 
 The maintenance switch pauses new editing, checkout and reference submission. Delivered gifts, order tracking, support and admin access remain available. The default validity applies when an administrator leaves the template days field blank.
+
+## Frequent changes
+
+- For a price change open /admin/templates, choose the product, enter the price in rupees and save. Check the new version, storefront, coupon minimum and checkout quote. The database stores paise. Confirm any manually written announcement still matches. Existing orders retain their terms.
+- Use /admin/settings for display name, support email, WhatsApp, social links, delivery instructions, announcements, default validity and maintenance. Confirm with SAVE SETTINGS. Follow [payment setup](PAYMENT_SETUP.md) for sensitive changes. The wordmark and brand assets belong to ConnectWithLove. Owner-approved policy text is maintained in src/config/policies.ts.
+- For a held payment open /admin/orders, review the personalization, advance to processing and ready, then publish. Immediate delivery follows approval by default. The buyer opens My orders or a saved guest order link, chooses the delivered order and downloads the QR or greeting card. Regeneration invalidates earlier recipient links. Always download a fresh QR after regeneration.
+- Check expiring gifts on /admin/gifts. Extensions must be recorded while active. Review [cleanup and limits](MAINTENANCE.md) before any deletion.

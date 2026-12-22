@@ -20,7 +20,8 @@ export function Form({ subject, email }: { subject: string; email: string }) {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
+    reset,
   } = useForm<Values>({ resolver: zodResolver(schema) });
   const [values, set] = useState<Values>();
   return (
@@ -30,22 +31,23 @@ export function Form({ subject, email }: { subject: string; email: string }) {
       </p>
       <form
         hidden={!!values}
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const form = e.currentTarget;
+        onSubmit={handleSubmit(async (data, e) => {
+          const form = e!.target as HTMLFormElement;
           const values = new FormData(form);
           try {
             await api("support", {
               ...Object.fromEntries(values),
+              ...data,
               budget: Number(values.get("budget")),
               custom,
             });
+            reset();
             form.reset();
             show("Thank you. Your request has been received.");
           } catch (err) {
             show(explain(err));
           }
-        }}
+        })}
       >
         <label>
           Your name
@@ -98,11 +100,24 @@ export function Form({ subject, email }: { subject: string; email: string }) {
             </label>
           </>
         )}
-        <button className="btn">Submit request</button>
+        <button className="btn" disabled={isSubmitting}>
+          {isSubmitting ? "Sending…" : "Submit request"}
+        </button>
         <button
           className="pink"
           type="button"
-          onClick={handleSubmit((data) => set(data))}
+          disabled={isSubmitting}
+          onClick={handleSubmit((data, event) => {
+            const form = new FormData(
+              (event!.target as HTMLElement).closest("form")!,
+            );
+            const extra = Array.from(form.entries())
+              .filter(
+                ([key, value]) => value && !["message", "name"].includes(key),
+              )
+              .map(([key, value]) => key + " — " + value);
+            set({ ...data, message: [data.message, ...extra].join("\n") });
+          })}
         >
           Prepare email
         </button>

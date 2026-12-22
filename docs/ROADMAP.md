@@ -6,4 +6,4 @@
 4. Implement manual UPI review, order operations, administration, support, delivery and reporting. Live collection remains disabled until independently verified.
 5. Review accessibility, performance, privacy, backup and recovery. Validate a Netlify preview before an authorized public release.
 
-Phase 5 is the next proposed milestone. Keep services free and obtain approval before deployment or any billing commitment.
+Phase 5 local verification and deployment preparation are recorded in the [release report](FINAL_TEST_REPORT.md). Hosted acceptance, owner decisions and any public release remain separate [launch checks](LAUNCH_CHECKLIST.md).

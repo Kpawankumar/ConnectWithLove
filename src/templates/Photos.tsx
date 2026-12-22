@@ -51,19 +51,33 @@ export default function Photos({
       URL.revokeObjectURL(src);
     };
   }, [file]);
-  function choose(files: FileList | null) {
+  async function choose(files: FileList | null) {
     if (!files?.length) return;
     const chosen = Array.from(files);
     if (chosen.length + photos.length > limit)
       return warn("Choose up to " + (limit - photos.length) + " more photos.");
-    if (
-      chosen.some(
-        (f) =>
-          !["image/jpeg", "image/png", "image/webp"].includes(f.type) ||
-          f.size > 12582912,
+    for (const [index, f] of chosen.entries()) {
+      if (!f.type) {
+        // Some WebKit file pickers omit MIME information.
+        const header = new Uint8Array(await f.slice(0, 12).arrayBuffer());
+        const magic = String.fromCharCode(...header);
+        const type = magic.startsWith("\xff\xd8\xff")
+          ? "image/jpeg"
+          : magic.startsWith("\x89PNG\r\n\x1a\n")
+            ? "image/png"
+            : magic.startsWith("RIFF") && magic.endsWith("WEBP")
+              ? "image/webp"
+              : "";
+        chosen[index] = new File([f], f.name, { type });
+      }
+      if (
+        !["image/jpeg", "image/png", "image/webp"].includes(
+          chosen[index].type,
+        ) ||
+        f.size > 12582912
       )
-    )
-      return warn("Select JPG, PNG or WebP files up to 12 MB each.");
+        return warn("Select JPG, PNG or WebP files up to 12 MiB each.");
+    }
     warn("");
     select(chosen);
     busy(true);
@@ -126,7 +140,7 @@ export default function Photos({
   return (
     <div className="stack">
       <p>
-        {photos.length} of {limit} · JPG, PNG or WebP · 12 MB per original
+        {photos.length} of {limit} · JPG, PNG or WebP · 12 MiB per original
       </p>
       {!file && photos.length < limit && (
         <label

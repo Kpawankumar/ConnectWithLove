@@ -36,8 +36,9 @@ export const site = {
     Terms: "/terms",
     Refunds: "/refund",
     Delivery: "/delivery",
+    Cancellation: "/cancellation",
+    "Photo consent": "/consent",
   },
-  pricing: { Mini: 49, Essential: 99, Premium: 199, Deluxe: 299, Custom: 499 },
 };
 export const occasions = [
   "Birthday",

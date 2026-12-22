@@ -135,7 +135,7 @@ body:has(.world) .enter {
 .world .eyebrow,
 .countdown span {
   font:
-    700 11px/1.6 "Plus Jakarta Sans Variable",
+    700 11px/1.6 var(--jakarta),
     sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.23em;

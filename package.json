@@ -7,7 +7,10 @@
     "start": "next start",
     "lint": "eslint src tests",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "playwright test",
+    "test": "node --test tests/unit.mjs",
+    "test:e2e": "playwright test",
+    "cleanup": "node scripts/cleanup.mjs",
+    "check:ready": "node scripts/readiness.mjs",
     "local:setup": "node scripts/local.mjs setup",
     "check:env": "node scripts/check-env.mjs"
   },

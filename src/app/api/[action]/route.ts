@@ -1,3 +1,5 @@
+import { revalidateTag } from "next/cache";
+import { limits } from "@/server/limits";
 import { admin, changeAdmin } from "@/server/admin";
 import { checkout, details, submit } from "@/server/orders";
 import { support, requestHelp } from "@/server/support";
@@ -35,7 +37,7 @@ async function handle(req: Request, op: string) {
           "Bearer " + process.env.CWL_CLEANUP_KEY,
         ),
     );
-    return cleanup();
+    return cleanup(new URL(req.url).searchParams.get("apply") === "true");
   }
   requireThat(
     req.headers.get("origin") === env.CWL_ORIGIN,
@@ -44,12 +46,17 @@ async function handle(req: Request, op: string) {
   const size = Number(req.headers.get("content-length") || 0);
   requireThat(
     size > 0 &&
-      size <= (op === "submit" ? 5242880 : op === "upload" ? 5242880 : 180000),
+      size <=
+        (op === "submit"
+          ? limits().imageBytes + 8192
+          : op === "upload"
+            ? limits().imageBytes
+            : 180000),
     "Request too large or empty.",
     413,
   );
   const ip = req.headers.get("x-nf-client-connection-ip") || "direct";
-  await limit("api:" + ip, env.CWL_MODE === "local" ? 4000 : 400);
+  await limit("api:" + ip, limits().requests);
   if (op === "submit") {
     await limit("pay:" + ip, 20);
     requireThat(
@@ -160,7 +167,15 @@ async function handle(req: Request, op: string) {
   if (op === "quote" || op === "checkout")
     return checkout(user, body, op === "checkout");
   if (op === "admin") return admin(user, body);
-  if (op === "admin-change") return changeAdmin(user, body);
+  if (op === "admin-change") {
+    const result = await changeAdmin(user, body);
+    if (
+      ["settings", "template", "review"].includes(String(body.op)) ||
+      body.action === "refund"
+    )
+      revalidateTag("catalog", { expire: 0 });
+    return result;
+  }
   if (op === "request") return requestHelp(user, body);
   const id = z.uuid().parse(body.id);
   if (op === "delete-photo") return erase(user, id);

@@ -1,3 +1,4 @@
+import { limits } from "./limits";
 import { z } from "zod";
 import { actor, audit } from "./orders";
 import { transaction, token, requireThat, type User } from "./core";
@@ -24,7 +25,7 @@ export async function progress(user: User, input: unknown) {
       note: z.string().trim().max(300).default(""),
       checked: z.boolean().default(false),
       hold: z.boolean().default(false),
-      days: z.number().int().min(1).max(730).optional(),
+      days: z.number().int().min(1).max(limits().validity).optional(),
     })
     .parse(input);
   return transaction(async (db) => {
@@ -162,6 +163,14 @@ export async function progress(user: User, input: unknown) {
         409,
       );
       const expiry = new Date(g.expires_at.getTime() + days * 86400000);
+      requireThat(
+        expiry.getTime() <=
+          Math.max(o.delivered_at.getTime(), g.unlock_at?.getTime() || 0) +
+            limits().validity * 86400000 +
+            1000,
+        "Extension exceeds the allowed validity.",
+        400,
+      );
       await db.query("update gifts set expires_at=$2 where order_id=$1", [
         id,
         expiry,

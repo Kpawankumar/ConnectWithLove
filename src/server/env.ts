@@ -14,7 +14,11 @@ const production = z.object({
   CWL_MODE: z.literal("production"),
   CWL_ORIGIN: z
     .url({ protocol: /^https$/ })
-    .refine((v) => new URL(v).origin === v),
+    .refine(
+      (v) =>
+        new URL(v).origin === v &&
+        !["localhost", "127.0.0.1", "[::1]"].includes(new URL(v).hostname),
+    ),
   CWL_CLEANUP_KEY: z.string().min(32),
   SUPABASE_URL: z.url({ protocol: /^https$/ }),
   SUPABASE_PUBLISHABLE_KEY: z.string().min(10),
@@ -31,8 +35,27 @@ export function settings() {
     .safeParse(process.env);
   if (
     !parsed.success ||
+    (parsed.data.CWL_MODE === "production" &&
+      (process.env.CWL_LOCAL_DB ||
+        process.env.CWL_PRIVATE_ROOT ||
+        process.env.CWL_TEST ||
+        Object.keys(process.env).some((k) =>
+          /^NEXT_PUBLIC_.*(SECRET|SERVICE_ROLE|DATABASE_URL|SIGNING_KEY|CLEANUP_KEY)/.test(
+            k,
+          ),
+        ) ||
+        process.env.CWL_SIGNING_KEY === process.env.CWL_CLEANUP_KEY ||
+        /^(1|true)$/i.test(process.env.DEMO_PAYMENT || ""))) ||
     (parsed.data.CWL_MODE === "local" &&
-      (process.env.NETLIFY || process.env.VERCEL))
+      (process.env.NETLIFY ||
+        process.env.VERCEL ||
+        process.env.AWS_LAMBDA_FUNCTION_NAME ||
+        (process.env.NODE_ENV === "production" &&
+          !(
+            process.env.CWL_TEST === "1" &&
+            parsed.data.CWL_ORIGIN === "http://localhost:3101" &&
+            parsed.data.CWL_LOCAL_DB.includes(":55439/")
+          ))))
   )
     throw Error("Invalid server configuration. Run npm run check:env.");
   return parsed.data;

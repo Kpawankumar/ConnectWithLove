@@ -12,7 +12,7 @@
 
 ## Review procedure
 
-1. In local development, enter a unique fictional alphanumeric reference of 8–35 characters. In production, customers use the reference from their actual transfer. A still JPG, PNG or WebP screenshot is optional. Keep the complete upload below 5 MiB.
+1. In local development, enter a unique fictional alphanumeric reference of 8–35 characters. In production, customers use the reference from their actual transfer. A still JPG, PNG or WebP screenshot is optional. Use an image within the configured limit, at most 4 MiB.
 2. Open Payments → Open order in a separate administrator session. Cross-check the exact net amount, transaction reference and credited recipient in the receiving account. Confirm the credit has settled. A screenshot, payment-app response or submitted reference alone proves nothing.
 3. If the credit is missing or mismatched, give a short reason and reject. The order returns to awaiting payment. Used references stay reserved, including rejected ones. Reconcile disputed references manually before asking for another transfer.
 4. If confirmed, check the receipt confirmation and approve. Select Hold for manual processing if delivery needs a separate review. Otherwise publication completes atomically. A retry cannot produce a second payment or link.

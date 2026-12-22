@@ -6,7 +6,7 @@ import { api, explain } from "@/lib/api";
 import { useState, useEffect, useSyncExternalStore } from "react";
 import { useSearchParams, usePathname } from "next/navigation";
 import { Heart, Play, SlidersHorizontal, Search } from "lucide-react";
-import { findProduct, products, type Product } from "@/data/products";
+import type { Card as Product } from "@/server/catalog";
 import { occasions } from "@/config/site";
 import { Sheet } from "./ui/sheet";
 let favoriteSlugs: string[] = [];
@@ -30,22 +30,27 @@ export function updateSaved(slugs: string[]) {
 function fetchSaved() {
   return (loading ??= (async () => {
     const { slugs } = await api<{ slugs: string[] }>("favorites");
+    updateSaved([...slugs]);
     const legacy =
       localStorage.getItem("cwl-favorites")?.split(",").filter(Boolean) || [];
+    if (!legacy.length) return;
     for (const value of legacy) {
-      const p = findProduct(value);
+      const p = (await import("@/data/products")).findProduct(value);
       if (p && !slugs.includes(p.slug)) {
         await api("favorite", { slug: p.slug, active: true });
         slugs.push(p.slug);
       }
     }
     localStorage.removeItem("cwl-favorites");
-    updateSaved(slugs);
+    updateSaved([...slugs]);
   })().finally(() => {
     loading = undefined;
   }));
 }
 function Favorite({ slug }: { slug: string }) {
+  useEffect(() => {
+    if (!loading) void fetchSaved().catch(() => undefined);
+  }, []);
   const saved = useSaved(),
     active = saved.includes(slug);
   return (
@@ -79,8 +84,14 @@ export function Artwork({
 }) {
   return (
     <div className="art" style={{ backgroundColor: p.color }}>
-      <Link href={href}>
-        <Image src={p.thumbnail} width={600} height={520} alt={p.name} />
+      <Link prefetch={false} href={href}>
+        <Image
+          sizes="(max-width: 720px) 92vw, (max-width: 1000px) 46vw, 420px"
+          src={p.thumbnail}
+          width={600}
+          height={520}
+          alt={p.name}
+        />
       </Link>
       <Favorite slug={p.slug} />
     </div>
@@ -97,16 +108,22 @@ export function Grid({ items }: { items: Product[] }) {
               {p.category} · {p.type}
             </small>
             <h3>
-              <Link href={"/templates/" + p.slug}>{p.name}</Link>{" "}
+              <Link prefetch={false} href={"/templates/" + p.slug}>
+                {p.name}
+              </Link>{" "}
               <strong>₹{p.price}</strong>
             </h3>
             <p>{p.description}</p>
             <div className="row">
-              <Link className="btn outline" href={p.preview}>
+              <Link prefetch={false} className="btn outline" href={p.preview}>
                 <Play size={14} />
                 Live Demo
               </Link>
-              <Link className="btn" href={"/customize/" + p.slug}>
+              <Link
+                prefetch={false}
+                className="btn"
+                href={"/customize/" + p.slug}
+              >
                 Customize
               </Link>
             </div>
@@ -119,19 +136,15 @@ export function Grid({ items }: { items: Product[] }) {
 export function Market({
   category,
   wishlist = false,
-  items = products,
+  items,
 }: {
   category?: string;
   wishlist?: boolean;
-  items?: Product[];
+  items: Product[];
 }) {
   const [failure, warn] = useState("");
   useEffect(() => {
-    const timer = setTimeout(
-      () => fetchSaved().catch((e) => warn(explain(e))),
-      0,
-    );
-    return () => clearTimeout(timer);
+    void fetchSaved().catch((e) => warn(explain(e)));
   }, []);
   const params = useSearchParams(),
     path = usePathname(),
@@ -254,7 +267,7 @@ export function Market({
                 Save gifts with the heart button to find them here on this
                 browser.
               </p>
-              <Link className="btn" href="/templates">
+              <Link prefetch={false} className="btn" href="/templates">
                 Explore Gifts
               </Link>
             </>

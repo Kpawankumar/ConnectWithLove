@@ -5,7 +5,7 @@
 3. Export a default component accepting Props from ../model. It receives validated GiftData and a mode. Keep state inside the experience so Replay resets it. Use shared Photo, Reel, End, Clock and Sound when appropriate. Use the engine audio controls and clean up timers. Scope CSS under the slug. Test reduced motion and keyboard input. Countdown dates use midnight in India.
 4. Add the config to definitions in src/data/products.ts and the matching lazy import in src/templates/Engine.tsx. Only plain product records cross server component boundaries. The three routes resolve the same canonical slug. The marketplace uses all categories and derives available types and prices.
 5. Add a new forward SQL migration with the matching published template, commercial version, renderer_version matching templateVersion, price in paise and category links. Keep supabase/seed.sql aligned for new environments. Avoid editing a migration already applied. Run npm run dev on port 3000, open /demo/your-slug and /customize/your-slug and verify the interactions. Run node scripts/previews.mjs to regenerate captures. Review the crop, commit only intended WebP changes and record any asset licenses. The script uses Playwright and Sharp from the locked installation.
-6. Extend tests/gifts.spec.ts with the expected limits and complete interaction sequence. Run npm run typecheck, npm run lint, npm run build and npm test.
+6. Extend tests/gifts.spec.ts with the expected limits and complete interaction sequence. Run npm run typecheck, npm run lint, npm run build, npm run test and npm run test:e2e. Update the route inventory and seed verification query in scripts/verify-database.sql when changing the expected product set.
 
 ## Replacing a design
 

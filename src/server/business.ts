@@ -1,5 +1,7 @@
+import { unstable_cache } from "next/cache";
 import "server-only";
 import { z } from "zod";
+import { limits } from "./limits";
 import { settings } from "./env";
 import { database, requireThat } from "./core";
 import { paymentFields, enabled } from "./payment";
@@ -37,8 +39,8 @@ export async function business() {
       facebook: "",
       instructions:
         "We check payments manually. Return to your order for the gift link after verification.",
-      announcement: "Personalized digital surprises starting at ₹49",
-      defaultDays: 30,
+      announcement: "Personalized digital surprises · Free live previews",
+      defaultDays: Math.min(30, limits().validity),
       maintenance: false,
     },
   );
@@ -65,3 +67,27 @@ export async function storeOpen() {
   );
   return c;
 }
+export const publicBusiness = unstable_cache(
+  async () => {
+    const {
+      name,
+      announcement,
+      maintenance,
+      instagram,
+      facebook,
+      BUSINESS_WHATSAPP,
+      SUPPORT_EMAIL,
+    } = await business();
+    return {
+      name,
+      announcement,
+      maintenance,
+      instagram,
+      facebook,
+      BUSINESS_WHATSAPP,
+      SUPPORT_EMAIL,
+    };
+  },
+  ["store-presentation"],
+  { tags: ["catalog"], revalidate: 120 },
+);

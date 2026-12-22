@@ -1,17 +1,42 @@
-import { business } from "@/server/business";
+import { guidePaths, guides } from "@/config/landing";
+import { publicBusiness } from "@/server/business";
 import { connection } from "next/server";
-import "@fontsource-variable/playfair-display";
-import "@fontsource-variable/playfair-display/wght-italic.css";
-import "@fontsource-variable/plus-jakarta-sans";
-import "@fontsource/caveat/500.css";
+import localFont from "next/font/local";
 import "./globals.css";
 import Link from "next/link";
 import { Heart, Menu, Package, Gift, Sparkles } from "lucide-react";
 import { Sheet } from "@/components/ui/sheet";
 import { site } from "@/config/site";
+const display = localFont({
+  variable: "--display",
+  src: [
+    {
+      path: "../../node_modules/@fontsource-variable/playfair-display/files/playfair-display-latin-wght-normal.woff2",
+      weight: "400 900",
+    },
+    {
+      path: "../../node_modules/@fontsource-variable/playfair-display/files/playfair-display-latin-wght-italic.woff2",
+      weight: "400 900",
+      style: "italic",
+    },
+  ],
+  adjustFontFallback: "Times New Roman",
+});
+const body = localFont({
+  variable: "--jakarta",
+  src: "../../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2",
+  weight: "200 800",
+});
+const script = localFont({
+  variable: "--script",
+  src: "../../node_modules/@fontsource/caveat/files/caveat-latin-500-normal.woff2",
+  weight: "500",
+  preload: false,
+});
 export const metadata = {
   title: site.name + " · Personalized Digital Gifts",
   description: site.tagline,
+  robots: { index: false, follow: false },
 };
 function Brand({ name }: { name: string }) {
   return (
@@ -28,7 +53,7 @@ function Brand({ name }: { name: string }) {
 }
 function links(group: Record<string, string>) {
   return Object.entries(group).map(([label, url]) => (
-    <Link key={url} href={url}>
+    <Link key={url} prefetch={false} href={url}>
       {label}
     </Link>
   ));
@@ -39,9 +64,12 @@ export default async function Layout({
   children: React.ReactNode;
 }) {
   await connection();
-  const c = await business();
+  const c = await publicBusiness();
   return (
-    <html lang="en-IN">
+    <html
+      lang="en-IN"
+      className={[display.variable, body.variable, script.variable].join(" ")}
+    >
       <body>
         <a className="sr-only focus:not-sr-only" href="#main">
           Skip to content
@@ -94,7 +122,15 @@ export default async function Layout({
               {c.facebook && <a href={c.facebook}>Facebook</a>}
             </div>
             {Object.entries({
-              Explore: site.nav,
+              Explore: {
+                ...site.nav,
+                ...Object.fromEntries(
+                  guidePaths.map((k) => [
+                    guides[k].category + " gifts",
+                    "/" + k,
+                  ]),
+                ),
+              },
               Support: site.support,
               Policies: site.policies,
             }).map(([k, v]) => (

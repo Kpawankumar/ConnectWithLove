@@ -26,8 +26,17 @@ The launcher's private directory is `~/.connectwithlove/dev` (on Windows, under 
 npm run lint
 npm run typecheck
 npm run build
-npx playwright install chromium
-npm test
+npx playwright install chromium firefox webkit
+npm run test
+npm run test:e2e
+npm audit
+```
+
+The unit suite uses Node's built-in test runner. Playwright covers local workflows in Chromium plus installed Firefox and WebKit smoke tests. To run the complete gift and store suite on the additional engines, run each of these commands separately.
+
+```sh
+npx playwright test tests/gifts.spec.ts tests/store.spec.ts --browser=firefox
+npx playwright test tests/gifts.spec.ts tests/store.spec.ts --browser=webkit
 ```
 
 Playwright runs the optimized app on localhost:3101 in explicit local mode. It uses `~/.connectwithlove/test` and loopback port 55439. The test data persists independently. To stop its PostgreSQL process use `pg_ctl -D "$HOME/.connectwithlove/test/pg" -m fast -w stop`. Never point these tests at a hosted database. The tests create accounts, simulate orders and exercise expiry cleanup.

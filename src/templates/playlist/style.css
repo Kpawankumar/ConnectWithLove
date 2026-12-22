@@ -2,7 +2,7 @@
   background: radial-gradient(circle at 50% 28%, #843849, #1c182b 66%);
 }
 .playlist h1 {
-  font: 750 clamp(26px, 4vw, 42px) "Plus Jakarta Sans Variable";
+  font: 750 clamp(26px, 4vw, 42px) var(--jakarta);
   letter-spacing: -0.05em;
 }
 .sleeve {

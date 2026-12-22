@@ -1,3 +1,4 @@
+import { limits } from "./limits";
 import { z } from "zod";
 import { requireThat, database, transaction, type User } from "./core";
 import { business, businessSchema, collection } from "./business";
@@ -127,6 +128,11 @@ export async function changeAdmin(user: User, input: Record<string, unknown>) {
     if (op === "settings") {
       const c = businessSchema.parse(input.config);
       requireThat(
+        c.defaultDays <= limits().validity,
+        "Default validity exceeds the configured limit.",
+        400,
+      );
+      requireThat(
         input.confirm === "SAVE SETTINGS",
         "Confirm the business settings.",
         400,
@@ -158,7 +164,7 @@ export async function changeAdmin(user: User, input: Record<string, unknown>) {
           preview: z.string(),
           price: money,
           photos: z.number().int().positive(),
-          days: z.number().int().min(1).max(730),
+          days: z.number().int().min(1).max(limits().validity),
           published: z.boolean(),
           featured: z.boolean(),
           version: z.number().int().optional(),
@@ -171,7 +177,7 @@ export async function changeAdmin(user: User, input: Record<string, unknown>) {
       requireThat(
         p &&
           products.some((x) => x.thumbnail === f.preview) &&
-          f.photos <= p.maximumPhotos,
+          f.photos <= Math.min(limits().uploads, p.maximumPhotos),
         "Use a registry preview and supported photo count.",
         400,
       );
@@ -205,7 +211,14 @@ export async function changeAdmin(user: User, input: Record<string, unknown>) {
         );
         if (f.version) {
           const old = versions.find((r) => r.version === f.version);
-          requireThat(old && old.renderer_version === p.templateVersion);
+          requireThat(
+            old &&
+              old.renderer_version === p.templateVersion &&
+              old.validity_days <= limits().validity &&
+              old.max_photos <= limits().uploads,
+            "This version exceeds the available design or server limits.",
+            400,
+          );
           await db.query(
             "update template_versions set published=true where id=$1",
             [old.id],

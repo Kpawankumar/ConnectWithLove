@@ -66,7 +66,7 @@ async function fits(page: Page) {
 test.describe("Gift journeys", () => {
   test.use({ hasTouch: true });
   for (const p of products)
-    test(p.id + " " + p.name, async ({ page }) => {
+    test(p.id + " " + p.name, async ({ page, browserName }) => {
       const issues: string[] = [];
       page.on("pageerror", (e) => issues.push(e.message));
       page.on("console", (e) => {
@@ -115,8 +115,13 @@ test.describe("Gift journeys", () => {
       await tap("Mute");
       await expect(page.locator("audio")).toHaveJSProperty("muted", true);
       await tap("Unmute", "Pause music");
-      if (await btn("Fullscreen").count())
-        await tap("Fullscreen", "Exit fullscreen");
+      if (await btn("Fullscreen").count()) {
+        if (browserName === "firefox") {
+          // Playwright's Firefox touch emulation does not grant fullscreen activation.
+          await btn("Fullscreen").click();
+          await btn("Exit fullscreen").click();
+        } else await tap("Fullscreen", "Exit fullscreen");
+      }
       switch (p.slug) {
         case "secret-letter":
           await tap("Break wax seal", "Read letter");
@@ -265,11 +270,24 @@ test.describe("Gift journeys", () => {
           await page.getByLabel("Attendance").selectOption("Attending");
           await tap("Preview RSVP");
           await expect(page.getByText(/Riya · Attending/)).toBeVisible();
-          await page
-            .context()
-            .grantPermissions(["clipboard-read", "clipboard-write"]);
+          if (browserName === "chromium")
+            await page
+              .context()
+              .grantPermissions(["clipboard-read", "clipboard-write"]);
+          else
+            await page.evaluate(() => {
+              Object.defineProperty(navigator, "share", { value: undefined });
+              Object.defineProperty(navigator, "clipboard", {
+                value: undefined,
+              });
+            });
           await tap("Share invitation");
-          await expect(page.getByText("Invitation copied")).toBeVisible();
+          if (browserName === "chromium")
+            await expect(page.getByText("Invitation copied")).toBeVisible();
+          else
+            await expect(
+              page.locator(".wedding [role=status]").last(),
+            ).toContainText(p.demo.recipientName);
           break;
       }
       if (!["wedding", "secret-letter"].includes(p.slug))

@@ -1,3 +1,4 @@
+import { limits } from "./limits";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { findProduct } from "@/data/products";
@@ -48,8 +49,8 @@ export async function openDraft(user: User, slug: string, id?: string) {
     if (!draft)
       draft = (
         await db.query(
-          "insert into gift_drafts(owner_id,version_id,content) values($1,$2,$3) returning id,content,revision,false as protected",
-          [user.id, version.id, initial(p)],
+          "insert into gift_drafts(owner_id,version_id,content,expires_at) values($1,$2,$3,now()+$4*interval '1 day') returning id,content,revision,false as protected",
+          [user.id, version.id, initial(p), limits().draftDays],
         )
       ).rows[0];
     const media = await db.query(
@@ -119,14 +120,14 @@ where d.id=$1 and d.owner_id=$2 and not d.locked and d.expires_at>now() and t.pu
     requireThat(
       new Set(ids).size === ids.length &&
         ids.every((i) => media.rows.some((r) => r.id === i)) &&
-        ids.length <= row.max_photos,
+        ids.length <= Math.min(row.max_photos, limits().uploads),
       "Invalid photo selection.",
       400,
     );
     const hash = f.protect ? passwordHash || row.password_hash : null;
     await db.query(
-      "update gift_drafts set content=$2,password_hash=$3,revision=revision+1,expires_at=now()+interval '30 days' where id=$1",
-      [id, f, hash],
+      "update gift_drafts set content=$2,password_hash=$3,revision=revision+1,expires_at=now()+$4*interval '1 day' where id=$1",
+      [id, f, hash, limits().draftDays],
     );
     return { revision: revision + 1, protected: !!hash };
   });

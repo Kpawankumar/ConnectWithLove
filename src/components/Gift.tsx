@@ -2,18 +2,34 @@
 import Image from "next/image";
 import { Heart, Music2, Pause, MailOpen, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
-import { products } from "@/data/products";
+type Sample = { photo: string; message: string };
 function Music() {
   const audio = useRef<AudioContext | null>(null);
+  const sample = useRef<HTMLAudioElement | null>(null);
   const [playing, set] = useState(false);
+  const [failed, warn] = useState(false);
   useEffect(
     () => () => {
       void audio.current?.close();
+      sample.current?.pause();
     },
     [],
   );
   function toggle() {
+    if (typeof AudioContext === "undefined") {
+      const track = (sample.current ??= new Audio("/audio/0.mp3"));
+      track.onended = () => set(false);
+      if (!track.paused) {
+        track.pause();
+        track.currentTime = 0;
+        set(false);
+      } else
+        void track
+          .play()
+          .then(() => set(true))
+          .catch(() => warn(true));
+      return;
+    }
     if (audio.current) {
       void audio.current.close();
       audio.current = null;
@@ -45,6 +61,12 @@ function Music() {
       tone.stop(start + 1.8);
     });
   }
+  if (failed)
+    return (
+      <span role="status" className="sound">
+        Audio unavailable
+      </span>
+    );
   return (
     <button
       className="sound"
@@ -61,35 +83,30 @@ function Music() {
     </button>
   );
 }
-function GiftPreview() {
+function GiftPreview({ photo, message }: Sample) {
   const [open, set] = useState(false);
-  const reduced = useReducedMotion(),
-    p = products[0];
+
   return (
     <div
       className="phone"
       style={{ background: "linear-gradient(155deg,#fffaf5,#ffe0e5)" }}
     >
       <Music />
-      <motion.div
-        className="screen"
-        key={String(open)}
-        initial={open && !reduced ? { opacity: 0, y: 10 } : false}
-        animate={{ opacity: 1, y: 0 }}
-      >
+      <div className={open ? "screen enter" : "screen"} key={String(open)}>
         {open ? (
-          <p aria-live="polite">{p.message}</p>
+          <p aria-live="polite">{message}</p>
         ) : (
           <>
             <Heart className="pink" fill="currentColor" size={20} />
             <b>For my love</b>
             <div className="snap">
               <Image
-                src={p.demo.photos[0]}
+                src={photo}
                 alt=""
                 width={320}
                 height={320}
-                priority
+                preload
+                sizes="175px"
               />
               <Heart size={17} fill="currentColor" />
             </div>
@@ -108,11 +125,11 @@ function GiftPreview() {
             </>
           )}
         </button>
-      </motion.div>
+      </div>
     </div>
   );
 }
-export function Stage() {
+export function Stage(sample: Sample) {
   return (
     <div className="stage">
       <div className="scene">
@@ -146,7 +163,7 @@ export function Stage() {
         <div className="stars" aria-hidden>
           ✦
         </div>
-        <GiftPreview />
+        <GiftPreview {...sample} />
       </div>
     </div>
   );

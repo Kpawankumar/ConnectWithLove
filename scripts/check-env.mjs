@@ -1,3 +1,4 @@
+import { limits } from "../src/server/limits.ts";
 import { paymentFields, enabled } from "../src/server/payment.ts";
 import { settings } from "../src/server/env.ts";
 try {
@@ -6,6 +7,7 @@ try {
   if (e.code !== "ENOENT") throw e;
 }
 try {
+  limits();
   const mode = settings().CWL_MODE;
   const env = process.env;
   if (mode === "production") {

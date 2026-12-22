@@ -1,3 +1,4 @@
+import { limits } from "./limits";
 import { z } from "zod";
 import type { PoolClient } from "pg";
 import sharp from "sharp";
@@ -66,13 +67,22 @@ export async function checkout(user: User, input: unknown, confirm: boolean) {
       "Reopen your draft to check the latest design.",
       409,
     );
+    requireThat(
+      row.validity_days <= limits().validity,
+      "This duration is unavailable. Contact support.",
+      409,
+    );
     const categories = (
       await db.query(
         "select name from categories c join template_categories tc on tc.category_id=c.id where tc.template_id=$1 and c.published",
         [row.template_id],
       )
     ).rows.map((r) => String(r.name));
-    const p = { ...original, maximumPhotos: row.max_photos, categories };
+    const p = {
+      ...original,
+      maximumPhotos: Math.min(row.max_photos, limits().uploads),
+      categories,
+    };
     const f = draftSchema.parse(row.content);
     for (let i = 0; i < 5; i++) {
       const issue = validate(p, f, i);
@@ -288,6 +298,7 @@ export async function details(user: User | undefined, input: unknown) {
     history,
     payments,
     requests,
+    screenshotKiB: limits().imageBytes / 1024,
     canPay: canPay && (collection(c) || settings().CWL_MODE === "local"),
     ...(canPay && collection(c)
       ? {
@@ -343,10 +354,15 @@ export async function submit(user: User | undefined, form: FormData) {
     ).rows[0];
     requireThat(payment, "Reference already submitted.", 409);
     if (file instanceof File && file.size) {
+      requireThat(
+        file.size <= limits().imageBytes,
+        "Screenshot is too large. Submit the reference alone.",
+        413,
+      );
       let bytes: Buffer;
       try {
         const image = sharp(Buffer.from(await file.arrayBuffer()), {
-          limitInputPixels: 20000000,
+          limitInputPixels: limits().pixels,
           failOn: "warning",
         });
         const meta = await image.metadata();
@@ -361,10 +377,19 @@ export async function submit(user: User | undefined, form: FormData) {
           .resize(1600, 1600, { fit: "inside", withoutEnlargement: true })
           .webp()
           .toBuffer();
-        if (bytes.length > 5242880) throw Error();
+        if (bytes.length > limits().imageBytes) throw Error();
       } catch {
         throw new Problem("Select a valid still JPG, PNG or WebP screenshot.");
       }
+      await db.query("select pg_advisory_xact_lock(50901)");
+      const usage = await db.query(
+        "select coalesce(sum(octet_length(image)),0) as bytes from payment_evidence",
+      );
+      requireThat(
+        Number(usage.rows[0].bytes) + bytes.length <= limits().evidenceBytes,
+        "Screenshot storage is full. Submit the reference alone.",
+        413,
+      );
       await db.query(
         "insert into payment_evidence(payment_id,image) values($1,$2)",
         [payment.id, bytes],

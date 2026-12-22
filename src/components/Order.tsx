@@ -27,6 +27,7 @@ type Details = {
   instructions: string;
   local: boolean;
   canPay: boolean;
+  screenshotKiB: number;
   disabled: boolean;
   revoked: boolean;
   gift_id?: string;
@@ -133,10 +134,15 @@ export default function Order({
   }, [id, access]);
   useEffect(() => {
     const first = setTimeout(load, 0);
-    const timer = setInterval(load, 30000);
+    const refresh = () => {
+      if (!document.hidden) void load();
+    };
+    document.addEventListener("visibilitychange", refresh);
+    const timer = setInterval(refresh, 30000);
     return () => {
       clearTimeout(first);
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, [load]);
   async function task(run: () => Promise<void>) {
@@ -288,7 +294,8 @@ export default function Order({
                     />
                   </label>
                   <label>
-                    Optional screenshot · JPG, PNG or WebP under 5 MB
+                    Optional screenshot · JPG, PNG or WebP up to{" "}
+                    {o.screenshotKiB / 1024} MiB
                     <input
                       type="file"
                       name="screenshot"

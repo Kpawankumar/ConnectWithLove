@@ -25,10 +25,15 @@ export default function Recipient({ token }: { token: string }) {
   );
   useEffect(() => {
     const first = setTimeout(() => load(), 0);
-    const timer = setInterval(() => load(), 60000);
+    const refresh = () => {
+      if (!document.hidden) void load();
+    };
+    document.addEventListener("visibilitychange", refresh);
+    const timer = setInterval(refresh, 60000);
     return () => {
       clearTimeout(first);
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, [load]);
   return data ? (

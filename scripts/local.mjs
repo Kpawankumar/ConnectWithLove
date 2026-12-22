@@ -12,6 +12,13 @@ import {
 import pg from "pg";
 const command = process.argv[2] || "dev";
 const test = command === "test";
+if (
+  process.env.NETLIFY ||
+  process.env.VERCEL ||
+  process.env.AWS_LAMBDA_FUNCTION_NAME ||
+  process.env.CWL_MODE === "production"
+)
+  throw Error("Local launcher disabled in hosted environments.");
 const dir = join(homedir(), ".connectwithlove", test ? "test" : "dev"),
   cluster = join(dir, "pg"),
   port = test ? 55439 : 55438;
@@ -118,6 +125,8 @@ if (command === "setup" || command === "admin") process.exit();
 const env = {
   ...process.env,
   CWL_MODE: "local",
+  CWL_TEST: test ? "1" : "",
+  CWL_REQUESTS_PER_MINUTE: test ? "5000" : "400",
   CWL_LOCAL_DB: url,
   CWL_PRIVATE_ROOT: dir,
   CWL_CLEANUP_KEY: createHmac("sha256", secret).update("cleanup").digest("hex"),

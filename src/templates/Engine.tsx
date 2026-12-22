@@ -118,11 +118,11 @@ function Session({
   const [playing, play] = useState(false),
     [muted, mute] = useState(false),
     [full, setFull] = useState(false),
-    [supported, support] = useState(false),
+    [supported, support] = useState<boolean | null>(null),
     [error, warn] = useState("");
   useEffect(() => {
     const frame = requestAnimationFrame(() =>
-      support(document.fullscreenEnabled),
+      support(!!document.fullscreenEnabled),
     );
     const change = () => setFull(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", change);
@@ -161,7 +161,12 @@ function Session({
         duration,
       }}
     >
-      <div className="controls" role="group" aria-label="Gift controls">
+      <div
+        className="controls"
+        inert={supported === null}
+        role="group"
+        aria-label="Gift controls"
+      >
         {mode === "demo" ? (
           <Link aria-label="Back to gift" href={"/templates/" + slug}>
             <ArrowLeft />
@@ -221,7 +226,7 @@ function Session({
           src={data.voiceMessage}
         />
       )}
-      <div className="experience" aria-live="polite">
+      <div className="experience" inert={supported === null} aria-live="polite">
         {children}
       </div>
     </Sound.Provider>

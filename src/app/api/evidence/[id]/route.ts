@@ -1,7 +1,7 @@
 import { current, database } from "@/server/core";
 import { z } from "zod";
 export async function GET(
-  req: Request,
+  _req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const user = await current();

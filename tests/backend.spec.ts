@@ -1,3 +1,5 @@
+import QRCode from "qrcode";
+import sharp from "sharp";
 import { manualUPI, enabled } from "../src/server/payment";
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { randomUUID, createHmac } from "node:crypto";
@@ -288,7 +290,19 @@ test("Guest recovery, media isolation, passwords, payment, lifecycle and RSVP", 
       "update orders set expires_at=now()-interval '1 hour' where id=$1",
       [orderId],
     );
-    const cleanup = await request.post(origin + "/api/cleanup", {
+    const preview = await request.post(origin + "/api/cleanup", {
+      headers: {
+        Authorization:
+          "Bearer " +
+          createHmac("sha256", secret).update("cleanup").digest("hex"),
+      },
+    });
+    expect(await preview.json()).toMatchObject({ dryRun: true });
+    expect(
+      (await db.query("select id from gift_media where draft_id=$1", [id]))
+        .rowCount,
+    ).toBeGreaterThan(0);
+    const cleanup = await request.post(origin + "/api/cleanup?apply=true", {
       headers: {
         Authorization:
           "Bearer " +
@@ -311,6 +325,17 @@ test("Guest recovery, media isolation, passwords, payment, lifecycle and RSVP", 
       "permission denied",
     );
     await db.query("set role cwl_backend");
+    expect(
+      (await db.query(readFileSync("scripts/verify-database.sql", "utf8")))
+        .rows[0],
+    ).toEqual({
+      protected_tables: true,
+      triggers: true,
+      draft_transfer: true,
+      seeded_versions: true,
+      restricted_login: true,
+      founder_admin: false,
+    });
     await expect(
       db.query(
         "insert into user_roles(profile_id,role) select id,'admin' from profiles limit 1",
@@ -368,6 +393,19 @@ test("Checkout, local payment, QR and a separate recipient", async ({
   page,
   browser,
 }) => {
+  async function fits(view: typeof page) {
+    const initial = view.viewportSize()!;
+    for (const width of [320, 360, 390, 430, 768, 1024, 1440, 1920]) {
+      await view.setViewportSize({ width, height: width >= 1024 ? 768 : 860 });
+      expect
+        .soft(
+          await view.evaluate(() => document.documentElement.scrollWidth),
+          new URL(view.url()).pathname.split("/")[1] + " at " + width,
+        )
+        .toBeLessThanOrEqual(width);
+    }
+    await view.setViewportSize(initial);
+  }
   await page.setViewportSize({ width: 390, height: 860 });
   const click = async (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
@@ -393,6 +431,7 @@ test("Checkout, local payment, QR and a separate recipient", async ({
   await click("Mobile");
   await click("Continue to checkout");
   await page.getByLabel("Your name").fill("Asha");
+  await fits(page);
   await page.screenshot({ path: "test-results/checkout.png", fullPage: true });
   await page.getByLabel(/I have permission/).check();
   await page.getByLabel(/I accept/).check();
@@ -401,6 +440,7 @@ test("Checkout, local payment, QR and a separate recipient", async ({
   await page
     .getByLabel("Transaction reference")
     .fill(randomUUID().replaceAll("-", ""));
+  await fits(page);
   await click("Submit for verification");
   await expect(page.getByText("Payment verification pending")).toBeVisible();
   const admin = await browser.newPage();
@@ -416,6 +456,7 @@ test("Checkout, local payment, QR and a separate recipient", async ({
   expect(
     await admin.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(1280);
+  await fits(admin);
   await admin.screenshot({
     path: "test-results/operations.png",
     animations: "disabled",
@@ -426,6 +467,7 @@ test("Checkout, local payment, QR and a separate recipient", async ({
   expect(
     await admin.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
+  await fits(admin);
   await admin.close();
   await click("Refresh order");
   const download = page.waitForEvent("download");
@@ -434,11 +476,21 @@ test("Checkout, local payment, QR and a separate recipient", async ({
   const greeting = page.waitForEvent("download");
   await click("Download greeting card");
   expect((await greeting).suggestedFilename()).toContain("-greeting.png");
+  await fits(page);
   await page.screenshot({ path: "test-results/delivery.png" });
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
   const link = await page.getByText(/Preview gift ·/).getAttribute("href");
+  const expected = await QRCode.toBuffer(new URL(link!, origin).href, {
+    width: 650,
+    margin: 4,
+  });
+  const raw = (input: Buffer | string) =>
+    sharp(input).greyscale().raw().toBuffer();
+  expect(
+    (await raw(await (await download).path())).equals(await raw(expected)),
+  ).toBe(true);
   const recipient = await browser.newPage();
   const response = await recipient.goto(link!);
   expect(response?.headers()["x-robots-tag"]).toContain("noindex");

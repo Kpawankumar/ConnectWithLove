@@ -1,7 +1,19 @@
+import { meta, Schema, Crumbs } from "@/server/seo";
+import { cards, published, catalog } from "@/server/catalog";
+import { settings } from "@/server/env";
 import { notFound } from "next/navigation";
-import { catalog } from "@/server/catalog";
 import { Artwork, Grid } from "@/components/Market";
 import Link from "next/link";
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const p = await published((await params).slug);
+  return p
+    ? meta("/templates/" + p.slug, p.name, p.description, p.thumbnail)
+    : {};
+}
 export default async function Page({
   params,
 }: {
@@ -19,9 +31,25 @@ export default async function Page({
   );
   return (
     <>
+      <Crumbs name={p.name} shop />
+      <Schema
+        value={{
+          "@type": "Product",
+          name: p.name,
+          description: p.description,
+          sku: p.id,
+          image: settings().CWL_ORIGIN + p.thumbnail,
+          offers: {
+            "@type": "Offer",
+            priceCurrency: "INR",
+            price: p.price,
+            url: settings().CWL_ORIGIN + "/templates/" + p.slug,
+          },
+        }}
+      />
       <section className="wrap duo items-start">
         <div className="stack">
-          <Artwork p={p} href={p.preview} />
+          <Artwork p={cards([p])[0]} href={p.preview} />
           <Link className="btn outline" href={p.preview}>
             Live Demo
           </Link>
@@ -46,8 +74,8 @@ export default async function Page({
             {p.demo.venue ? ", venue and directions" : ""}.
           </p>
           <p>
-            Planned delivery · {p.deliveryType}. Edit your draft until checkout.
-            Request later changes from My Orders.
+            Delivery after verification · {p.deliveryType}. Edit your draft
+            until checkout. Request later changes from My Orders.
           </p>
           <Link className="btn" href={"/customize/" + p.slug}>
             Customize
@@ -57,10 +85,12 @@ export default async function Page({
       <section className="wrap">
         <h2>Related gifts</h2>
         <Grid
-          items={(related.length
-            ? related
-            : products.filter((item) => item.id !== p.id)
-          ).slice(0, 3)}
+          items={cards(
+            (related.length
+              ? related
+              : products.filter((item) => item.id !== p.id)
+            ).slice(0, 3),
+          )}
         />
       </section>
     </>

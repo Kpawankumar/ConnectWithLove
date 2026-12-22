@@ -124,8 +124,8 @@ export async function current(): Promise<User | undefined> {
   if (!value) return;
   return (
     await database().query<User>(
-      "select p.id,p.email,p.guest,p.display_name,exists(select from user_roles where profile_id=p.id and role='admin') as admin from sessions s join profiles p on p.id=s.profile_id where s.digest=$1 and s.expires_at>now()",
-      [digest(value)],
+      "select p.id,p.email,p.guest,p.display_name,exists(select from user_roles where profile_id=p.id and role='admin') as admin from sessions s join profiles p on p.id=s.profile_id where s.digest=$1 and s.expires_at>now() and ($2 or p.guest or p.auth_id is not null)",
+      [digest(value), settings().CWL_MODE === "local"],
     )
   ).rows[0];
 }

@@ -1,14 +1,20 @@
-import { business } from "@/server/business";
-import { catalog } from "@/server/catalog";
+import { policies } from "@/config/policies";
+import { guides } from "@/config/landing";
+import { pages as seoPages, meta, Crumbs } from "@/server/seo";
+import { limits } from "@/server/limits";
+import { cards, catalog } from "@/server/catalog";
+import { publicBusiness } from "@/server/business";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { site } from "@/config/site";
 import { Form } from "@/components/Form";
-import { Market } from "@/components/Market";
+import { Grid, Market } from "@/components/Market";
 import { Pricing, FAQ, Steps } from "@/components/Sections";
 const f = site.founder;
 async function Contact({ subject }: { subject: string }) {
-  return <Form subject={subject} email={(await business()).SUPPORT_EMAIL} />;
+  return (
+    <Form subject={subject} email={(await publicBusiness()).SUPPORT_EMAIL} />
+  );
 }
 const pages: Record<string, { title: string; content: React.ReactNode }> = {
   about: {
@@ -49,56 +55,16 @@ const pages: Record<string, { title: string; content: React.ReactNode }> = {
       </>
     ),
   },
-  privacy: {
-    title: "Privacy",
-    content: (
-      <>
-        <p>
-          Drafts and photos are saved privately on the server. Unpurchased
-          drafts expire after 30 days of inactivity. A browser session
-          identifies guests. Anyone with a gift link and any required password
-          can view the gift while it is active. Request deletion from My Orders.
-        </p>
-        <p>
-          Submitted requests and payment references are kept for support.
-          Optional screenshots are private and removed after review or by
-          scheduled cleanup. Preparing an email alone does not submit a request.
-        </p>
-      </>
-    ),
-  },
-  terms: {
-    title: "Terms of use",
-    content: (
-      <p>
-        Use only photos and messages you have permission to share. Review the
-        final price, validity and personalization before ordering. Checkout
-        locks the selected content. Delivery requires verified payment. Demos
-        and local simulations do not collect money.
-      </p>
-    ),
-  },
-  refund: {
-    title: "Refunds",
-    content: (
-      <p>
-        Request a refund from your order page. Our team reviews the request and
-        records any completed refund. Never send a PIN or password to support.
-      </p>
-    ),
-  },
-  delivery: {
-    title: "Delivery",
-    content: (
-      <p>
-        Live demos open immediately on your device. No gift is sent from a
-        preview. After verification, check your order for delivery updates.
-        Validity starts at delivery or a later scheduled opening. Save your
-        private guest order link.
-      </p>
-    ),
-  },
 };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ page: string }>;
+}) {
+  const { page } = await params;
+  if (!Object.hasOwn(seoPages, page)) return {};
+  return meta("/" + page, ...seoPages[page]);
+}
 export default async function Page({
   params,
 }: {
@@ -106,11 +72,77 @@ export default async function Page({
 }) {
   const { page } = await params;
   if (page === "orders") redirect("/account/orders");
+  if (Object.hasOwn(policies, page)) {
+    const policy = policies[page as keyof typeof policies];
+    const c = await publicBusiness();
+    return (
+      <>
+        <Crumbs name={policy.title} />
+        <section className="wrap narrow stack policy">
+          <small>{c.name}</small>
+          <h1>{policy.title}</h1>
+          {policy.sections.map(([title, copy]) => (
+            <div key={title}>
+              <h2>{title}</h2>
+              <p>{copy}</p>
+            </div>
+          ))}
+          {page === "privacy" && (
+            <p>
+              Unpurchased drafts expire after {limits().draftDays} days without
+              a save. Guest sessions may end earlier.
+            </p>
+          )}
+          <p>
+            Questions? <Link href="/contact">Contact support</Link> or email{" "}
+            <a href={"mailto:" + c.SUPPORT_EMAIL}>{c.SUPPORT_EMAIL}</a>.
+          </p>
+        </section>
+      </>
+    );
+  }
+  if (Object.hasOwn(guides, page)) {
+    const guide = guides[page as keyof typeof guides];
+    const items = (await catalog()).filter((p) =>
+      p.categories.includes(guide.category),
+    );
+    return (
+      <>
+        <Crumbs name={guide.category} shop />
+        <section className="wrap guide">
+          <div>
+            <small>ConnectWithLove · Gift guide</small>
+            <h1>{guide.title}</h1>
+            <p>{guide.intro}</p>
+            <a href="#collection" className="btn">
+              Explore {guide.category.toLowerCase()} gifts
+            </a>
+          </div>
+          <div>
+            <h2>{guide.heading}</h2>
+            <ol>
+              {guide.tips.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ol>
+          </div>
+        </section>
+        <section className="wrap" id="collection">
+          <h2>Choose a surprise</h2>
+          {items.length ? (
+            <Grid items={cards(items)} />
+          ) : (
+            <Link href="/custom-request">Request a custom design</Link>
+          )}
+        </section>
+      </>
+    );
+  }
   if (page === "templates" || page === "wishlist")
     return (
       <section className="wrap">
         <h1>{page === "wishlist" ? "Wishlist" : "Explore gifts"}</h1>
-        <Market items={await catalog()} wishlist={page === "wishlist"} />
+        <Market items={cards(await catalog())} wishlist={page === "wishlist"} />
       </section>
     );
   if (["pricing", "faq", "how-it-works"].includes(page))
