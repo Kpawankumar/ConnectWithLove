@@ -14,8 +14,8 @@ select
     ((tgrelid='public.gifts'::regclass and tgname='protect_snapshot') or
      (tgrelid='public.orders'::regclass and tgname='order_event'))) as triggers,
   exists(select from pg_constraint where conrelid='public.gift_media'::regclass and conname='gift_media_draft_id_owner_id_fkey' and confupdtype='c') as draft_transfer,
-  (select count(distinct t.code)=15 from public.templates t join public.template_versions v on v.template_id=t.id
-    where t.code ~ '^CWL0(0[1-9]|1[0-5])$' and v.renderer_version>0) as seeded_versions,
+  (select count(distinct t.code)=17 from public.templates t join public.template_versions v on v.template_id=t.id
+    where t.code ~ '^CWL0(0[1-9]|1[0-7])$' and v.renderer_version>0) as seeded_versions,
   pg_has_role(current_user,'cwl_backend','USAGE') and not exists
    (select from pg_roles where rolname=current_user and (rolsuper or rolbypassrls or rolcreaterole or rolcreatedb)) as restricted_login,
   exists(select from public.profiles p join public.user_roles r on r.profile_id=p.id

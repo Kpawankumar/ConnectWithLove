@@ -11,7 +11,8 @@ import {
 } from "node:fs";
 import pg from "pg";
 const command = process.argv[2] || "dev";
-const test = command === "test";
+const phone = command === "phone";
+const test = command === "test" || phone;
 if (
   process.env.NETLIFY ||
   process.env.VERCEL ||
@@ -141,8 +142,15 @@ const child = spawn(
     "-H",
     "localhost",
     "-p",
-    test ? "3101" : "3000",
+    phone ? "3102" : test ? "3101" : "3000",
   ],
   { stdio: "inherit", env, windowsHide: true },
 );
-child.on("exit", (code) => process.exit(code ?? 0));
+if (phone) {
+  try {
+    const { servePhone } = await import("./phone.mjs");
+    await servePhone();
+  } finally {
+    child.kill();
+  }
+} else child.on("exit", (code) => process.exit(code ?? 0));

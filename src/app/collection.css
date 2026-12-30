@@ -1,0 +1,226 @@
+.bar nav {
+  display: flex;
+  gap: 30px;
+}
+.bar nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.collection {
+  padding-top: clamp(28px, 4vw, 54px);
+}
+.collection .center {
+  margin-bottom: 32px;
+  text-wrap: balance;
+}
+.collection h1 {
+  margin-bottom: 12px;
+  font-size: clamp(39px, 4.6vw, 64px);
+}
+.collection .grid3,
+.editions {
+  gap: 24px;
+}
+.grid3 .info small {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.grid3 .info h3 {
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.grid3 .info strong {
+  font: 700 15px var(--jakarta);
+  letter-spacing: 0;
+}
+.grid3 .seasonal {
+  background: linear-gradient(120deg, #ffedeb, #fff8ef);
+}
+.grid3:has(.seasonal) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 1.5vw, 22px);
+}
+.grid3:has(.seasonal) .info {
+  padding: clamp(14px, 1.35vw, 20px);
+}
+.grid3:has(.seasonal) h3 {
+  display: grid;
+  gap: 6px;
+  font-size: clamp(20px, 1.6vw, 25px);
+  line-height: 1.16;
+  margin: 10px 0;
+}
+.grid3:has(.seasonal) .info .row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.grid3:has(.seasonal) .info .btn {
+  width: 100%;
+  font-size: 13px;
+  padding-inline: 4px;
+}
+body:has(.previews) > :is(header, footer, .notice) {
+  display: none;
+}
+.previews .brand {
+  font-size: 23px;
+}
+.previews h1 {
+  margin: 20px auto 10px;
+}
+.preview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 24px);
+  text-align: center;
+  padding-bottom: 48px;
+}
+.preview-grid h2 {
+  margin: 14px 6px 10px;
+  font-size: clamp(18px, 2vw, 27px);
+  line-height: 1.18;
+}
+.preview-grid article {
+  padding-bottom: 8px;
+  position: relative;
+  border-radius: 17px;
+}
+.preview-grid .art span {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  border-radius: 50%;
+  background: #321120d9;
+  color: #fff;
+  width: 36px;
+  height: 36px;
+}
+.preview-grid a:focus-visible {
+  outline-offset: -4px;
+}
+.preview-grid small {
+  position: absolute;
+  top: 9px;
+  left: 10px;
+  background: #fff2dc;
+  color: #6b2241;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 14px;
+}
+.preview-grid .classic-preview {
+  color: var(--deep);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 10px;
+  min-height: 44px;
+  text-decoration: underline;
+}
+.editions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 820px;
+  margin: 32px auto;
+}
+.editions article {
+  padding: 32px;
+  gap: 18px;
+  align-items: center;
+}
+.editions h2 {
+  margin: 0;
+}
+.editions article:last-child {
+  background: #fff0ed;
+}
+.editions strong {
+  font-size: 22px;
+}
+.editions .btn {
+  margin-top: auto;
+}
+.editions .pink {
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+@media (max-width: 1090px) {
+  .grid3:has(.seasonal),
+  .preview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .bar {
+    height: auto;
+    min-height: 76px;
+    flex-direction: column;
+    padding-top: 12px;
+  }
+  .bar nav {
+    font-size: 13px;
+    gap: 34px;
+  }
+  .editions {
+    grid-template-columns: 100%;
+  }
+  .collection .center {
+    margin-bottom: 22px;
+  }
+  .collection .center p {
+    font-size: 14px;
+  }
+  .grid3:has(.seasonal) {
+    grid-template-columns: 1fr;
+  }
+  .grid3:has(.seasonal) article {
+    display: grid;
+    grid-template-columns: 36% 1fr;
+    align-items: center;
+  }
+  .grid3:has(.seasonal) .art {
+    margin: 14px 0 14px 14px;
+    border-radius: 12px;
+  }
+  .grid3:has(.seasonal) .art img {
+    aspect-ratio: 0.97;
+  }
+  .grid3:has(.seasonal) .info p {
+    display: none;
+  }
+  .grid3:has(.seasonal) h3 {
+    margin: 6px 0 12px;
+    font-size: 20px;
+  }
+  .grid3:has(.seasonal) .info .btn {
+    font-size: 12px;
+    min-height: 44px;
+  }
+  .grid3:has(.seasonal) .info .btn svg {
+    display: none;
+  }
+  .grid3:has(.seasonal) .info small {
+    font-size: 10px;
+  }
+  .preview-grid h2 {
+    font-size: 18px;
+  }
+
+  .grid3 .info .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .grid3 .info .btn {
+    width: 100%;
+    padding-inline: 4px;
+  }
+}

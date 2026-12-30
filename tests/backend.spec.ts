@@ -146,6 +146,79 @@ test("Registration, verification, reset, session invalidation and restricted rol
   expect((await call(other, "account")).user.display_name).toBe("Test");
   await other.dispose();
 });
+test("New Year background audio and song notes stay private through delivery", async ({
+  request,
+  playwright,
+}) => {
+  const staff = await playwright.request.newContext(),
+    viewer = await playwright.request.newContext();
+  try {
+    const draft = await call(request, "open", { slug: "new-year" });
+    const { id } = draft;
+    const upload = await request.post(origin + "/api/upload?draft=" + id, {
+      headers: { origin, "Content-Type": "audio/mpeg" },
+      data: readFileSync("public/audio/1.mp3"),
+    });
+    expect(upload.ok()).toBeTruthy();
+    const song = await upload.json();
+    const content = {
+      ...draft.content,
+      name: "Reva",
+      music: song.id,
+      tracks: [
+        { id: song.id, title: "Rain", note: "Our first walk", dedicate: true },
+      ],
+      protect: true,
+    };
+    await call(
+      request,
+      "save",
+      {
+        id,
+        revision: 0,
+        content: { ...content, photos: [{ id: song.id, caption: "" }] },
+      },
+      400,
+    );
+    await call(request, "save", {
+      id,
+      revision: 0,
+      content,
+      password: "our rainy day",
+    });
+    const recovered = await call(request, "open", { slug: "new-year", id });
+    expect(recovered.content.photos).toEqual([]);
+    expect(recovered.content.tracks).toEqual(content.tracks);
+    await register(staff, true);
+    const { orderId } = await call(request, "checkout", {
+      ...accepted,
+      id,
+      revision: 1,
+      expected: 24900,
+    });
+    await submitPayment(request, orderId);
+    await approve(staff, orderId);
+    const { token } = await call(request, "details", { id: orderId });
+    const { data } = await call(viewer, "gift", {
+      token,
+      password: "our rainy day",
+    });
+    expect(data.songs[0].note).toBe("Our first walk");
+    for (const url of [data.music[0], data.songs[0].src]) {
+      expect((await viewer.get(origin + url)).headers()["content-type"]).toBe(
+        "audio/mpeg",
+      );
+      expect((await staff.get(origin + url)).status()).toBe(404);
+    }
+    await call(request, "revoke", {
+      id: (await call(request, "details", { id: orderId })).gift_id,
+    });
+    expect((await viewer.get(origin + data.music[0])).status()).toBe(404);
+  } finally {
+    await staff.dispose();
+    await viewer.dispose();
+  }
+});
 test("Guest recovery, media isolation, passwords, payment, lifecycle and RSVP", async ({
   request,
   playwright,
@@ -318,7 +391,7 @@ test("Guest recovery, media isolation, passwords, payment, lifecycle and RSVP", 
     await expect(db.query("select * from gifts")).rejects.toThrow(
       "permission denied",
     );
-    expect((await db.query("select * from templates")).rowCount).toBe(15);
+    expect((await db.query("select * from templates")).rowCount).toBe(17);
     await db.query("set role authenticated");
     expect((await db.query("select * from profiles")).rowCount).toBe(0);
     await expect(db.query("select * from gift_media")).rejects.toThrow(

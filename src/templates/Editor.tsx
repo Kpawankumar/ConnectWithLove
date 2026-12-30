@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useEffect, useState, useRef, useEffectEvent } from "react";
@@ -7,6 +8,7 @@ import { type Product } from "@/data/products";
 import { api, explain } from "@/lib/api";
 import { compose, validate, type Draft } from "./draft";
 import Engine from "./Engine";
+import MusicEditor from "./MusicEditor";
 import Photos from "./Photos";
 import "./editor.css";
 type Saved = {
@@ -35,24 +37,53 @@ const notes = {
 };
 export default function Editor({ product }: { product: Product }) {
   const { slug } = product;
+  const [attempt, retry] = useState(0);
   const [saved, load] = useState<Saved>(),
     [error, warn] = useState("");
   useEffect(() => {
     const id = new URLSearchParams(location.search).get("draft") || undefined;
+    let active = true;
     const timer = setTimeout(
       () =>
         api<Saved>("open", { slug, id })
-          .then(load)
-          .catch((e) => warn(explain(e))),
+          .then((r) => {
+            if (active) load(r);
+          })
+          .catch((e) => {
+            if (active) warn(explain(e));
+          }),
       0,
     );
-    return () => clearTimeout(timer);
-  }, [slug]);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [slug, attempt]);
   return saved ? (
     <Workspace p={product} saved={saved} />
   ) : (
     <section className="center" role="status">
-      {error || "Opening your draft…"}
+      {error ? (
+        <>
+          <p>{error}</p>
+          <button
+            className="btn"
+            onClick={() => {
+              warn("");
+              retry((n) => n + 1);
+            }}
+          >
+            Try again
+          </button>
+          <p>
+            <Link className="pink" href={product.preview}>
+              Preview {product.name}
+            </Link>
+          </p>
+        </>
+      ) : (
+        "Opening your draft…"
+      )}
     </section>
   );
 }
@@ -168,6 +199,11 @@ function Workspace({ p, saved }: { p: Product; saved: Saved }) {
   if (step === 5 && composed.success) {
     const data = {
       ...composed.data,
+      music: composed.data.music?.map((src) => images[src] || src),
+      songs: composed.data.songs?.map((t) => ({
+        ...t,
+        src: images[t.src] || t.src,
+      })),
       photos: composed.data.photos.map((id) => images[id] || id),
     };
     return (
@@ -203,6 +239,8 @@ function Workspace({ p, saved }: { p: Product; saved: Saved }) {
     </label>
   );
   const dark = [
+    "new-year",
+    "new-year-classic",
     "cinema",
     "universe",
     "playlist",
@@ -334,6 +372,13 @@ function Workspace({ p, saved }: { p: Product; saved: Saved }) {
           {step === 2 && (
             <>
               <h2>Collect your memories</h2>
+              {p.slug === "new-year" && (
+                <p>
+                  Your first photo fills the screen after the flower heart.
+                  Choose a centred subject. Without a photo, the heart stays in
+                  bloom.
+                </p>
+              )}
               <Photos
                 id={saved.id}
                 limit={p.maximumPhotos}
@@ -377,20 +422,36 @@ function Workspace({ p, saved }: { p: Product; saved: Saved }) {
                   </select>
                 </label>
               )}
-              <label>
-                Opening music
-                <select {...register("music")}>
-                  <option value="0">Evening walk</option>
-                  <option value="1">Monsoon</option>
-                  <option value="2">Marigolds</option>
-                </select>
-              </label>
-              <audio
-                controls
-                preload="none"
-                className="max-w-full"
-                src={"/audio/" + form.music + ".mp3"}
-              />
+              {p.slug.startsWith("new-year") ? (
+                <MusicEditor
+                  id={saved.id}
+                  form={form}
+                  set={setValue}
+                  images={images}
+                  onUpload={(id, src) =>
+                    setImages((prev) => ({ ...prev, [id]: src }))
+                  }
+                  busy={busy || pending}
+                  lock={uploading}
+                />
+              ) : (
+                <>
+                  <label>
+                    Opening music
+                    <select {...register("music")}>
+                      <option value="0">Evening walk</option>
+                      <option value="1">Monsoon</option>
+                      <option value="2">Marigolds</option>
+                    </select>
+                  </label>
+                  <audio
+                    controls
+                    preload="none"
+                    className="max-w-full"
+                    src={"/audio/" + form.music + ".mp3"}
+                  />
+                </>
+              )}
               <label>
                 <input type="checkbox" {...register("animations")} />
                 Enable animations

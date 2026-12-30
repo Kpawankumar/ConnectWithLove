@@ -8,7 +8,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const paths = [
     "",
     ...Object.keys(pages),
-    ...occasions.map((o) => "categories/" + slugify(o)),
+    ...occasions
+      .filter((o) => products.some((p) => p.categories.includes(o)))
+      .map((o) => "categories/" + slugify(o)),
     ...products.flatMap((p) => ["templates/" + p.slug, "demo/" + p.slug]),
   ];
   return paths.map((path) => ({ url: settings().CWL_ORIGIN + "/" + path }));

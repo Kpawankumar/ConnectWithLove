@@ -1,5 +1,7 @@
 import { limits } from "./limits";
 import "server-only";
+import { mp3Frames } from "./mp3";
+import { audioBytes } from "@/templates/draft";
 import sharp from "sharp";
 import { mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
@@ -14,12 +16,15 @@ import {
   supabase,
   type User,
 } from "./core";
-const bucket = () => supabase(true).storage.from("gift-images");
+const bucket = (path: string) =>
+  supabase(true).storage.from(
+    path.endsWith(".mp3") ? "gift-audio" : "gift-images",
+  );
 export async function readMedia(path: string) {
   const e = settings();
   if (e.CWL_MODE === "local")
     return readFile(join(e.CWL_PRIVATE_ROOT, "media", path));
-  const { data, error } = await bucket().download(path);
+  const { data, error } = await bucket(path).download(path);
   if (error) throw new Problem("Image unavailable.", 404);
   return Buffer.from(await data.arrayBuffer());
 }
@@ -27,7 +32,7 @@ async function remove(path: string) {
   const e = settings();
   if (e.CWL_MODE === "local")
     await rm(join(e.CWL_PRIVATE_ROOT, "media", path), { force: true });
-  else if ((await bucket().remove([path])).error)
+  else if ((await bucket(path).remove([path])).error)
     throw new Problem("Removal pending.", 503);
   await database().query("delete from media_cleanup where storage_path=$1", [
     path,
@@ -48,6 +53,7 @@ export function signed(id: string, scope: string) {
 }
 export async function upload(user: User, id: string, request: Request) {
   const mime = request.headers.get("content-type");
+  const audio = mime === "audio/mpeg";
   const { rows } = await database().query(
     "select id from gift_drafts where id=$1 and owner_id=$2 and not locked and expires_at>now()",
     [id, user.id],
@@ -56,32 +62,39 @@ export async function upload(user: User, id: string, request: Request) {
   let bytes: Buffer;
   try {
     const raw = Buffer.from(await request.arrayBuffer());
-    requireThat(raw.length <= limits().imageBytes);
-    const image = sharp(raw, {
-      limitInputPixels: limits().pixels,
-      failOn: "warning",
-    });
-    const meta = await image.metadata();
-    requireThat(
-      ["png", "webp", "jpeg"].includes(meta.format) &&
-        mime === "image/" + meta.format &&
-        (meta.pages || 1) === 1 &&
-        meta.width <= 8000 &&
-        meta.height <= 8000,
-    );
-    bytes = await image
-      .rotate()
-      .resize(1920, 1920, { fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 84 })
-      .toBuffer();
-    requireThat(bytes.length <= limits().imageBytes);
+    if (audio) {
+      requireThat(raw.length <= audioBytes);
+      bytes = mp3Frames(raw);
+    } else {
+      requireThat(raw.length <= limits().imageBytes);
+      const image = sharp(raw, {
+        limitInputPixels: limits().pixels,
+        failOn: "warning",
+      });
+      const meta = await image.metadata();
+      requireThat(
+        ["png", "webp", "jpeg"].includes(meta.format) &&
+          mime === "image/" + meta.format &&
+          (meta.pages || 1) === 1 &&
+          meta.width <= 8000 &&
+          meta.height <= 8000,
+      );
+      bytes = await image
+        .rotate()
+        .resize(1920, 1920, { fit: "inside", withoutEnlargement: true })
+        .webp({ quality: 84 })
+        .toBuffer();
+      requireThat(bytes.length <= limits().imageBytes);
+    }
   } catch {
     throw new Problem(
-      "Use a still JPG, PNG or WebP within the configured file and pixel limits.",
+      audio
+        ? "Use a valid MP3 up to 8 MB."
+        : "Use a still JPG, PNG or WebP within the configured file and pixel limits.",
     );
   }
   const media = randomUUID(),
-    path = id + "/" + media + ".webp",
+    path = id + "/" + media + (audio ? ".mp3" : ".webp"),
     env = settings();
   await database().query("insert into media_cleanup(storage_path) values($1)", [
     path,
@@ -91,25 +104,31 @@ export async function upload(user: User, id: string, request: Request) {
     await mkdir(join(dir, id), { recursive: true });
     await writeFile(join(dir, path), bytes, { flag: "wx" });
   } else {
-    const { error } = await bucket().upload(path, bytes, {
-      contentType: "image/webp",
+    const { error } = await bucket(path).upload(path, bytes, {
+      contentType: audio ? "audio/mpeg" : "image/webp",
     });
     requireThat(!error, "Upload failed.", 503);
   }
   try {
     await transaction(async (db) => {
       const r = await db.query(
-        "select v.max_photos from gift_drafts d join template_versions v on v.id=d.version_id where d.id=$1 and d.owner_id=$2 and not locked and d.expires_at>now() for update of d",
+        "select v.max_photos,t.code from gift_drafts d join template_versions v on v.id=d.version_id join templates t on t.id=v.template_id where d.id=$1 and d.owner_id=$2 and not locked and d.expires_at>now() for update of d",
         [id, user.id],
       );
       requireThat(r.rowCount);
       const count = await db.query(
-        "select id from gift_media where draft_id=$1",
-        [id],
+        "select id from gift_media where draft_id=$1 and (storage_path like '%.mp3')=$2",
+        [id, audio],
       );
       requireThat(
-        count.rows.length < Math.min(r.rows[0].max_photos, limits().uploads),
-        "Photo limit reached.",
+        audio
+          ? ["CWL016", "CWL017"].includes(r.rows[0].code) &&
+              count.rows.length < 3
+          : count.rows.length <
+              Math.min(r.rows[0].max_photos, limits().uploads),
+        audio
+          ? "Use up to three MP3s per New Year gift."
+          : "Photo limit reached.",
         400,
       );
       await db.query("select pg_advisory_xact_lock(50902)");
@@ -118,7 +137,7 @@ export async function upload(user: User, id: string, request: Request) {
       );
       requireThat(
         Number(total.rows[0].used) + bytes.length <= limits().mediaBytes,
-        "Photo storage is full. Please contact support.",
+        "Media storage is full. Please contact support.",
         409,
       );
       await db.query(
@@ -161,7 +180,7 @@ export async function cleanup(apply = false) {
   (not d.locked and d.expires_at<=now()) or
   exists(select from orders where id in(select order_id from gifts where draft_id=d.id)
   and (${inactive}) and (status in ('CANCELLED','REFUNDED') or expires_at<=now()-$1*interval '1 day')) or
-  (m.created_at<now()-interval '1 day' and not d.locked and not coalesce(d.content->'photos','[]') @> jsonb_build_array(jsonb_build_object('id',m.id))))`;
+  (m.created_at<now()-interval '1 day' and not d.locked and not coalesce(d.content->'tracks','[]') @> jsonb_build_array(jsonb_build_object('id',m.id)) and not coalesce(d.content->'photos','[]') @> jsonb_build_array(jsonb_build_object('id',m.id))))`;
   const queue =
     "select storage_path from media_cleanup where created_at<now()-interval '1 hour'";
   const grace = [limits().grace];

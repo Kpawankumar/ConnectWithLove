@@ -10,6 +10,17 @@ const base = z.object({
   letter: z.string().optional(),
   photos: z.array(z.string()).default([]),
   photoCaptions: z.array(z.string()).default([]),
+  songs: z
+    .array(
+      z.object({
+        src: z.string(),
+        title: z.string().max(120),
+        note: z.string().max(240),
+      }),
+    )
+    .max(3)
+    .optional(),
+  songHeading: z.string().max(80).optional(),
   music: z.array(z.string()).optional(),
   voiceMessage: z.string().optional(),
   timelineEvents: z
@@ -49,7 +60,7 @@ const base = z.object({
   mapLink: z.url({ protocol: /^https$/ }).optional(),
 });
 export type GiftData = z.output<typeof base>;
-export type Mode = "demo" | "editor" | "published";
+export type Mode = "demo" | "editor" | "published" | "gallery";
 export type Props = { data: GiftData; mode: Mode };
 type Metadata = {
   id: string;

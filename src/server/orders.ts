@@ -11,7 +11,7 @@ import {
   type User,
 } from "./core";
 import { business, collection, publicInfo, storeOpen } from "./business";
-import { draftSchema, compose, validate } from "@/templates/draft";
+import { draftSchema, compose, validate, validTracks } from "@/templates/draft";
 import { findProduct } from "@/data/products";
 import { renderData } from "./gifts";
 import { manualUPI } from "./payment";
@@ -94,15 +94,19 @@ export async function checkout(user: User, input: unknown, confirm: boolean) {
       400,
     );
     const data = compose(p, f);
-    const photos = await db.query(
-      "select id from gift_media where draft_id=$1 and owner_id=$2",
+    const media = await db.query(
+      "select id,storage_path like '%.mp3' as audio from gift_media where draft_id=$1 and owner_id=$2",
       [id, user.id],
     );
+    const photos = media.rows.filter((m) => !m.audio);
+    const audio = media.rows.filter((m) => m.audio).map((m) => m.id);
     requireThat(
       data.success &&
-        photos.rowCount === f.photos.length &&
-        photos.rows.every((m) => f.photos.some((x) => x.id === m.id)),
-      "Review your photos and draft.",
+        validTracks(f, audio, p.slug) &&
+        audio.every((id) => f.tracks.some((t) => t.id === id)) &&
+        photos.length === f.photos.length &&
+        photos.every((m) => f.photos.some((x) => x.id === m.id)),
+      "Review your photos, songs and draft.",
       400,
     );
     const unlock = f.unlock ? new Date(f.unlock + "+05:30") : null;

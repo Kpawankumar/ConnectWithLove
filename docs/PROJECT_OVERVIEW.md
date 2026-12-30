@@ -19,7 +19,13 @@ Brackets stand for a real identifier. Treat order links, QR images and recipient
 | Server | POST /api/[action] including /api/cleanup · GET /api/image/[id] · GET /api/evidence/[id] |
 | Discovery | /robots.txt · /sitemap.xml · /manifest.webmanifest · /icon.svg · /social.jpg |
 
-Category slugs are birthday, anniversary, love, friendship, apology, wedding, family and special-moments. Older product aliases resolve to the same canonical design. The sitemap uses only canonical slugs.
+Category slugs are new-year, birthday, anniversary, love, friendship, apology, wedding, family and special-moments. Older product aliases resolve to the same canonical design. The sitemap uses only canonical slugs.
+
+## Storefront selection
+
+The homepage and gift listing show New Year, Secret Love Letter, Virtual Birthday Cake and Our Love Story. The [read-only preview gallery](http://localhost:3000/preview) links to all four gifts and both New Year editions. The New Year card previews Premium. Personalize opens [the edition comparison](http://localhost:3000/templates/new-year). The Classic and Premium drafts and prices are independent. Both support a background track and optional song dedications in the scrapbook. See [phone preview and audio notes](PROJECT_STATUS.md). Delivery uses the same protected links as other designs. The opening countdown is a ten-second animation. Schedule an opening in the editor for an actual midnight release.
+
+To restore a hidden design, add its canonical slug to `storefront` in `src/data/products.ts`. This changes merchandising only. Hidden designs retain their published state and direct links, including editors, while their demos and product pages are excluded from the sitemap and marked noindex. The previous home and navigation components are in `src/components/archive`. Search and filters are retained for larger collections.
 
 ## Template directory
 
@@ -42,5 +48,7 @@ Use each slug after /templates/, /demo/ or /customize/. For example, [preview a 
 | CWL013 | apology | Please Forgive Me, optional replies |
 | CWL014 | cinema | Cinematic Memories, chapters and gallery |
 | CWL015 | wedding | Wedding Invitation, venue, schedule and RSVP |
+| CWL016 | new-year | New Year Premium, scrapbook, 3D bouquet, flower portrait, letter, multilingual heart and fireworks |
+| CWL017 | new-year-classic | New Year Classic, scrapbook, letter and fireworks |
 
 See [architecture](ARCHITECTURE.md), [SQL model](DATABASE.md), [new templates](ADDING_A_TEMPLATE.md), [operations](BUSINESS_OPERATIONS.md) and [release evidence](FINAL_TEST_REPORT.md).

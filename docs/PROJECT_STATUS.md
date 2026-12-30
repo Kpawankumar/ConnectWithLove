@@ -1,3 +1,35 @@
+# New Year 2027 storefront
+
+## Storefront and gallery
+
+The [storefront](http://localhost:3000/) and [template listing](http://localhost:3000/templates) show four designs with Preview and Personalize. The [preview gallery](http://localhost:3000/preview) opens New Year Premium or Classic, Secret Love Letter, Virtual Birthday Cake and Our Love Story. It also serves as the read-only Wi-Fi landing page. The arrow in each gallery demo returns to all four gifts.
+
+The reported “Design unavailable” message on [the Premium editor](http://localhost:3000/customize/new-year) could not be reproduced against the running development database. The editor and draft API now read current published versions directly and local catalog reads bypass the shared cache. An editor load error offers a retry and a demo link. Automated checks simulate a failed draft open, retry it, then reload the editor.
+
+## Garden, soundtrack and phone preview
+
+[Premium](http://localhost:3000/demo/new-year) takes viewers from the scrapbook to a staggered bouquet that blooms in 14.4 seconds. The flower heart has time to settle before petals fill the viewport and reveal the first photo. A centred crop fills the device, including after rotation. Without a photo the flower heart remains. After the letter, **Light up the sky** turns the multilingual heart into golden particles that form 2027 and fade into the fireworks. The extra photo reveal and separate surprise step have been retired.
+
+The playback controls fade away until the viewer taps, moves the pointer or uses the keyboard. Smaller screens and devices with fewer cores use fewer particles. Reduced motion shows still scenes with manual advance. When WebGL 2 is unavailable, local images replace the two WebGL scenes.
+
+Both editions offer **Design → Soundtrack**. Choose a background track and optionally dedicate up to three songs with personal notes and a playlist heading. The recipient taps play, and one audio player handles both background music and song choices. Each upload must be an MP3 of up to 8 MB. The server keeps MPEG Layer III frames, separates audio from the photo quota, and uses the same draft ownership, signed media access, storage budget and cleanup rules. The private gift-audio bucket is configured for hosted use. No external service was used for testing.
+
+For a read-only phone demo, run `npm run build` followed by `npm run phone`. The launcher snapshots the gallery and five fictional demos from a loopback production build using the isolated test database, then closes that Next.js process. Scan `.next/phone.png` on the same Wi-Fi. Port 3088 serves only the snapshot and static files from memory on a private interface. Stop the command to end access. Restart it after a build or network change.
+
+The Three.js renderer loads on demand in Premium. The adapted rose code is distributed with its ISC notice. The heart uses original browser code and a local set of 48 phrases. See the [asset inventory](ASSET_LICENSES.md) and [notices](../public/new-year-notices.txt).
+
+Typecheck, lint, the production build, four unit tests and all 56 Playwright checks passed. Coverage includes 360, 390, 768 and 1440 pixel widths, native fullscreen, reduced motion, WebGL fallback, MP3 validation, partial audio requests, draft recovery, private recipient access and revocation. The gallery checks cover each design and navigation back to the gallery.
+
+Manual Chromium checks confirmed both automatic scene transitions and the full-screen flower portrait. The Wi-Fi address opened all five demos and completed New Year Premium at mobile size and returned 404 for the editor, admin, API and development socket paths. A separate physical phone and the router's client isolation settings have not been tested. No public deployment or live payment changes were made.
+
+## Initial four-gift storefront
+
+The local storefront shows New Year, Secret Love Letter, Virtual Birthday Cake and Our Love Story. The other twelve designs are unlisted. Their renderers, direct URLs, drafts and orders remain available. See the [route map and restoration notes](PROJECT_OVERVIEW.md). The header keeps How it works and Track order, and cards offer Preview and Personalize.
+
+[Classic](http://localhost:3000/demo/new-year-classic) is ₹149 with six photos. [Premium](http://localhost:3000/demo/new-year) is ₹249 with twelve photos, a flower portrait, a multilingual text portrait and a gold particle finale. Both include a ten-second theatrical countdown, skyline, scrapbook, letter and fireworks. An actual midnight unlock uses the editor’s separate scheduled opening. The local migration adds CWL016 and CWL017 without changing existing template versions.
+
+Typecheck, lint, production build, four unit tests and all 51 Playwright checks passed on the final run. Coverage includes 360, 390, 768 and 1440 pixel layouts, Firefox and WebKit mobile smoke checks, both New Year checkout quotes, a private photo upload, empty photos and reduced motion. An earlier run had two editor timeouts. Two subsequent full runs passed. Also checked the Premium keyboard flow and inspected mobile portrait renders in Chromium. No physical phone benchmarking, public deployment or live payment activation.
+
 # Phase 5 status
 
 The local implementation covers the storefront, all 15 interactive templates, private customization and delivery, manual payment workflows and operations. Phase 5 adds five occasion guides, configurable policies, SEO metadata and discovery, cache isolation, image and storage limits, cleanup previews, cross-browser fixes and Netlify deployment preparation.

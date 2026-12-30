@@ -1,3 +1,4 @@
+import { onStorefront } from "@/data/products";
 import { meta } from "@/server/seo";
 import { notFound } from "next/navigation";
 import { published } from "@/server/catalog";
@@ -8,6 +9,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const p = await published((await params).slug);
+  if (p && !onStorefront(p.slug))
+    return { title: p.name, robots: { index: false, follow: false } };
   return p
     ? meta(
         "/demo/" + p.slug,
@@ -24,13 +27,16 @@ function nextMidnightDate() {
   });
 }
 export default async function Page({
+  searchParams,
   params,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ view?: string }>;
 }) {
   const { slug } = await params,
     p = await published(slug);
   if (!p) notFound();
+  const view = (await searchParams).view;
   const data =
     p.slug === "midnight-birthday"
       ? {
@@ -38,5 +44,13 @@ export default async function Page({
           specialDate: nextMidnightDate(),
         }
       : p.demo;
-  return <Engine key={slug} data={data} mode="demo" />;
+  return (
+    <Engine
+      key={slug}
+      data={data}
+      mode={
+        view === "gallery" ? "gallery" : view === "gift" ? "published" : "demo"
+      }
+    />
+  );
 }

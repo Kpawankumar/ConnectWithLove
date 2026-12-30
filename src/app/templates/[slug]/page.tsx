@@ -1,8 +1,9 @@
+import { onStorefront } from "@/data/products";
 import { meta, Schema, Crumbs } from "@/server/seo";
 import { cards, published, catalog } from "@/server/catalog";
 import { settings } from "@/server/env";
 import { notFound } from "next/navigation";
-import { Artwork, Grid } from "@/components/Market";
+import { Artwork } from "@/components/Market";
 import Link from "next/link";
 export async function generateMetadata({
   params,
@@ -10,6 +11,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const p = await published((await params).slug);
+  if (p && !onStorefront(p.slug))
+    return { title: p.name, robots: { index: false, follow: false } };
   return p
     ? meta("/templates/" + p.slug, p.name, p.description, p.thumbnail)
     : {};
@@ -21,14 +24,47 @@ export default async function Page({
 }) {
   const { slug } = await params,
     products = await catalog(),
-    p = products.find(
-      (item) => item.slug === slug || item.legacy.includes(slug),
-    );
+    p = await published(slug);
   if (!p) notFound();
-  const related = products.filter(
-    (item) =>
-      item.id !== p.id && item.categories.some((c) => p.categories.includes(c)),
-  );
+  if (p.slug.startsWith("new-year")) {
+    const editions = products
+      .filter((item) => item.slug.startsWith("new-year"))
+      .sort((a, b) => a.price - b.price);
+    return (
+      <section className="wrap center">
+        <h1>Choose your New Year gift</h1>
+        <p>
+          Both include the countdown, photo scrapbook, sealed letter and
+          fireworks.
+        </p>
+        <div className="editions">
+          {editions.map((item) => (
+            <article key={item.id}>
+              <h2>{item.slug === "new-year" ? "Premium" : "Classic"}</h2>
+              <strong>₹{item.price}</strong>
+              <p>
+                {item.slug === "new-year"
+                  ? "Watch roses bloom and birds form a heart in full screen. A garden of flowers turns into your full-screen photo."
+                  : "A shorter celebration with your photos and a personal message."}
+              </p>
+              <p>
+                Up to {item.maximumPhotos} photos · {item.validityDays} days of
+                access
+              </p>
+              <Link className="btn" href={"/customize/" + item.slug}>
+                Personalize {item.slug === "new-year" ? "Premium" : "Classic"}
+              </Link>
+              <Link className="pink" href={item.preview}>
+                Preview {item.slug === "new-year" ? "Premium" : "Classic"}
+              </Link>
+            </article>
+          ))}
+        </div>
+        <p>Private link and QR code after payment verification.</p>
+      </section>
+    );
+  }
+
   return (
     <>
       <Crumbs name={p.name} shop />
@@ -51,7 +87,7 @@ export default async function Page({
         <div className="stack">
           <Artwork p={cards([p])[0]} href={p.preview} />
           <Link className="btn outline" href={p.preview}>
-            Live Demo
+            Preview
           </Link>
         </div>
         <div className="stack">
@@ -78,20 +114,9 @@ export default async function Page({
             until checkout. Request later changes from My Orders.
           </p>
           <Link className="btn" href={"/customize/" + p.slug}>
-            Customize
+            Personalize
           </Link>
         </div>
-      </section>
-      <section className="wrap">
-        <h2>Related gifts</h2>
-        <Grid
-          items={cards(
-            (related.length
-              ? related
-              : products.filter((item) => item.id !== p.id)
-            ).slice(0, 3),
-          )}
-        />
       </section>
     </>
   );

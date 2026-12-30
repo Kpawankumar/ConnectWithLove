@@ -1,10 +1,15 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { products, findProduct, schemas } from "../src/data/products";
+import {
+  products,
+  findProduct,
+  schemas,
+  storefront,
+} from "../src/data/products";
 import { existsSync } from "node:fs";
 test("Registry and commercial limits", () => {
-  expect(products).toHaveLength(15);
-  expect(new Set(products.map((p) => p.slug)).size).toBe(15);
+  expect(products).toHaveLength(17);
+  expect(new Set(products.map((p) => p.slug)).size).toBe(17);
   expect(
     products.map((p) => [p.price, p.validityDays, p.maximumPhotos]),
   ).toEqual([
@@ -23,6 +28,8 @@ test("Registry and commercial limits", () => {
     [79, 30, 3],
     [299, 180, 20],
     [499, 180, 15],
+    [249, 30, 12],
+    [149, 30, 6],
   ]);
   products.forEach((p, i) => {
     expect(p.id).toBe("CWL" + String(i + 1).padStart(3, "0"));
@@ -112,17 +119,50 @@ test.describe("Gift journeys", () => {
             .evaluate((a) => (a as HTMLAudioElement).currentTime),
         )
         .toBeGreaterThan(0);
-      await tap("Mute");
-      await expect(page.locator("audio")).toHaveJSProperty("muted", true);
-      await tap("Unmute", "Pause music");
-      if (await btn("Fullscreen").count()) {
-        if (browserName === "firefox") {
-          // Playwright's Firefox touch emulation does not grant fullscreen activation.
-          await btn("Fullscreen").click();
-          await btn("Exit fullscreen").click();
-        } else await tap("Fullscreen", "Exit fullscreen");
+      if (storefront.includes(p.slug) || p.slug === "new-year-classic")
+        await tap("Pause music");
+      else {
+        await tap("Mute");
+        await expect(page.locator("audio")).toHaveJSProperty("muted", true);
+        await tap("Unmute", "Pause music");
+        if (await btn("Fullscreen").count()) {
+          if (browserName === "firefox") {
+            // Playwright's Firefox touch emulation does not grant fullscreen activation.
+            await btn("Fullscreen").click();
+            await btn("Exit fullscreen").click();
+          } else await tap("Fullscreen", "Exit fullscreen");
+        }
       }
       switch (p.slug) {
+        case "new-year":
+        case "new-year-classic":
+          await tap(
+            "Start the countdown",
+            "Skip countdown",
+            "Look back with me",
+          );
+          await expect(page.locator(".ny figure")).toHaveCount(2);
+          if (p.slug === "new-year") {
+            await tap("Walk into the garden");
+            await expect(
+              page.locator(".ny-film[data-film=roses]"),
+            ).toHaveAttribute("data-ready", "true");
+            await tap("Pause scene", "Replay scene", "Reveal portrait");
+            await expect(
+              page.locator(".ny canvas:not(.ny-film)"),
+            ).toHaveAttribute("data-ready", "true");
+          }
+          await tap("Find my letter", "Break the seal");
+          await expect(page.locator("[data-ending]")).toContainText(p.message);
+          if (p.slug === "new-year") {
+            await tap("Light up the sky");
+            await expect(
+              page.locator(".ny-film[data-film=heart]"),
+            ).toHaveAttribute("data-ready", "true");
+            await tap("Show fireworks");
+          } else await tap("Light up the sky");
+          await expect(page.locator(".ny-year")).toHaveText("2027");
+          break;
         case "secret-letter":
           await tap("Break wax seal", "Read letter");
           await expect(page.locator("[data-ending]")).toContainText(p.message);
@@ -290,7 +330,11 @@ test.describe("Gift journeys", () => {
             ).toContainText(p.demo.recipientName);
           break;
       }
-      if (!["wedding", "secret-letter"].includes(p.slug))
+      if (
+        !["wedding", "secret-letter", "new-year", "new-year-classic"].includes(
+          p.slug,
+        )
+      )
         await expect(page.locator("[data-ending]")).toContainText(p.message);
       await fits(page);
       await expect
@@ -310,7 +354,18 @@ test.describe("Gift journeys", () => {
         await page.setViewportSize({ width, height: 840 });
         await fits(page);
       }
-      await page.getByRole("link", { name: "Customize" }).click();
+      await page
+        .getByRole("link", { name: "Personalize", exact: true })
+        .click();
+      if (p.slug.startsWith("new-year"))
+        await page
+          .getByRole("link", {
+            name:
+              p.slug === "new-year"
+                ? "Personalize Premium"
+                : "Personalize Classic",
+          })
+          .click();
       await page.locator('[name="name"]').fill("A".repeat(100));
       await tap("Continue");
       await page

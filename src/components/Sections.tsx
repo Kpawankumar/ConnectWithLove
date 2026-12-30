@@ -23,7 +23,7 @@ export function Steps() {
             <p>
               {
                 [
-                  "Explore by occasion and open a live demo.",
+                  "Preview a gift, then choose Personalize.",
                   "Add a name, photos and your own words.",
                   "Review your preview and save an unpaid order.",
                   "Share your link or QR code after payment verification.",
@@ -89,7 +89,7 @@ export function FAQ() {
     ],
     [
       "Can I include music?",
-      "Tap Play music to hear the sample melody. Song uploads aren’t available yet.",
+      "Choose a melody in Design. Both New Year gifts also support your own MP3s and song dedications. The recipient taps Play music to listen.",
     ],
     [
       "Are my memories private?",

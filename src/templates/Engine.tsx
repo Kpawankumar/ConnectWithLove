@@ -19,7 +19,7 @@ import {
   Play,
   Pause,
 } from "lucide-react";
-import { products, schemas } from "@/data/products";
+import { products, schemas, onStorefront } from "@/data/products";
 import type { Props } from "./model";
 import { Sound } from "./shared";
 import "./engine.css";
@@ -38,6 +38,8 @@ const registry: Record<string, ComponentType<Props>> = {
   CWL012: lazy(() => import("./friendship")),
   CWL013: lazy(() => import("./apology")),
   CWL014: lazy(() => import("./cinema")),
+  CWL016: lazy(() => import("./new-year")),
+  CWL017: lazy(() => import("./new-year")),
   CWL015: lazy(() => import("./wedding")),
 };
 export default function Engine({
@@ -114,6 +116,7 @@ function Session({
   slug: string;
   children: React.ReactNode;
 }) {
+  const simple = onStorefront(slug);
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, play] = useState(false),
     [muted, mute] = useState(false),
@@ -167,7 +170,13 @@ function Session({
         role="group"
         aria-label="Gift controls"
       >
-        {mode === "demo" ? (
+        {mode === "gallery" ? (
+          // The Wi-Fi gallery serves static HTML without a Next.js router endpoint.
+          // eslint-disable-next-line @next/next/no-html-link-for-pages
+          <a aria-label="All gifts" href="/preview">
+            <ArrowLeft />
+          </a>
+        ) : mode === "demo" ? (
           <Link aria-label="Back to gift" href={"/templates/" + slug}>
             <ArrowLeft />
           </Link>
@@ -183,13 +192,15 @@ function Session({
         >
           {playing ? <Pause /> : <Play />}
         </button>
-        <button
-          aria-label={muted ? "Unmute" : "Mute"}
-          onClick={() => mute(!muted)}
-        >
-          {muted ? <VolumeX /> : <Volume2 />}
-        </button>
-        {supported && (
+        {!simple && (
+          <button
+            aria-label={muted ? "Unmute" : "Mute"}
+            onClick={() => mute(!muted)}
+          >
+            {muted ? <VolumeX /> : <Volume2 />}
+          </button>
+        )}
+        {supported && (!simple || slug.startsWith("new-year")) && (
           <button
             aria-label={full ? "Exit fullscreen" : "Fullscreen"}
             onClick={async () => {
@@ -204,10 +215,20 @@ function Session({
             {full ? <Minimize /> : <Maximize />}
           </button>
         )}
-        {mode === "demo" && <Link href={"/customize/" + slug}>Customize</Link>}
+        {mode === "demo" && (
+          <Link
+            href={
+              (slug.startsWith("new-year") ? "/templates/" : "/customize/") +
+              slug
+            }
+          >
+            Personalize
+          </Link>
+        )}
       </div>
       <audio
         ref={audio}
+        loop={slug.startsWith("new-year")}
         preload="none"
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}

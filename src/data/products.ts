@@ -13,6 +13,16 @@ import CWL012 from "../templates/friendship/config";
 import CWL013 from "../templates/apology/config";
 import CWL014 from "../templates/cinema/config";
 import CWL015 from "../templates/wedding/config";
+import { premium, classic } from "../templates/new-year/config";
+export const storefront = [
+  "new-year",
+  "secret-letter",
+  "birthday-cake",
+  "love-story",
+];
+export function onStorefront(slug: string) {
+  return storefront.includes(slug === "new-year-classic" ? "new-year" : slug);
+}
 const definitions = [
   CWL001,
   CWL002,
@@ -29,6 +39,8 @@ const definitions = [
   CWL013,
   CWL014,
   CWL015,
+  premium,
+  classic,
 ];
 export type Product = (typeof products)[number];
 export function findProduct(slug: string) {

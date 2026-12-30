@@ -1,5 +1,8 @@
 import { z } from "zod";
 import { schemas, type Product } from "@/data/products";
+export const presets = ["Evening walk", "Monsoon", "Marigolds"];
+const track = z.union([z.enum(["0", "1", "2"]), z.uuid()]);
+export const audioBytes = 8 * 1024 * 1024;
 const short = z.string().max(120);
 export const draftSchema = z.object({
   name: short,
@@ -19,7 +22,19 @@ export const draftSchema = z.object({
   map: z.string().max(2048),
   theme: z.enum(["original", "dusk", "rose"]),
   font: z.enum(["original", "serif", "hand"]),
-  music: z.enum(["0", "1", "2"]),
+  music: track,
+  songHeading: z.string().max(80).default("Songs that remind me of you"),
+  tracks: z
+    .array(
+      z.object({
+        id: track,
+        title: short,
+        note: z.string().max(240),
+        dedicate: z.boolean(),
+      }),
+    )
+    .max(3)
+    .default([]),
   animations: z.boolean(),
   showCountdown: z.boolean().default(true),
   showHints: z.boolean().default(false),
@@ -60,6 +75,8 @@ export function initial(p: Product): Draft {
     theme: "original",
     font: "original",
     music: "0",
+    tracks: [],
+    songHeading: "Songs that remind me of you",
     animations: true,
     showCountdown: true,
     showHints: false,
@@ -110,10 +127,25 @@ export function compose(p: Product, f: Draft) {
       const [prompt, right, other] = l.split("|").map((x) => x.trim());
       return { prompt, options: [other, right], answer: 1 };
     }),
-    music: Array.from(
-      { length: Math.max(1, photos.length) },
-      (_, i) => "/audio/" + ((i + Number(f.music)) % 3) + ".mp3",
-    ),
+    ...(p.slug.startsWith("new-year")
+      ? {
+          songHeading: f.songHeading,
+          songs: f.tracks
+            .filter((t) => t.dedicate)
+            .map((t) => ({
+              title: t.title.trim() || "Our song",
+              note: t.note.trim(),
+              src: trackSource(t.id),
+            })),
+        }
+      : {}),
+    music:
+      f.music.length > 1
+        ? [f.music]
+        : Array.from(
+            { length: Math.max(1, photos.length) },
+            (_, i) => "/audio/" + ((i + Number(f.music)) % 3) + ".mp3",
+          ),
     theme: f.theme,
     font: f.font,
     animations: f.animations,
@@ -121,6 +153,18 @@ export function compose(p: Product, f: Draft) {
     showHints: f.showHints,
     acceptRsvp: f.acceptRsvp,
   });
+}
+export function trackSource(id: string) {
+  return id.length === 1 ? "/audio/" + id + ".mp3" : id;
+}
+export function validTracks(f: Draft, audio: string[], slug: string) {
+  const ids = f.tracks.map((t) => t.id);
+  return (
+    (!ids.length || slug.startsWith("new-year")) &&
+    new Set(ids).size === ids.length &&
+    ids.every((id) => id.length === 1 || audio.includes(id)) &&
+    (f.music.length === 1 || ids.includes(f.music))
+  );
 }
 export function validate(p: Product, f: Draft, step: number) {
   if (step === 0) {

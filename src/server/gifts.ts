@@ -2,7 +2,7 @@ import { limits } from "./limits";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { findProduct } from "@/data/products";
-import { draftSchema, initial } from "@/templates/draft";
+import { draftSchema, initial, validTracks } from "@/templates/draft";
 import { type GiftData } from "@/templates/model";
 import {
   database,
@@ -20,7 +20,8 @@ import { signed } from "./storage";
 import { published } from "./catalog";
 import { settings } from "./env";
 export async function openDraft(user: User, slug: string, id?: string) {
-  const p = await published(slug);
+  // A draft must use the current published version, even just after a catalog update.
+  const p = await published(slug, { fresh: true });
   requireThat(p, "Design unavailable.", 404);
   return transaction(async (db) => {
     const version = (
@@ -54,15 +55,29 @@ export async function openDraft(user: User, slug: string, id?: string) {
         )
       ).rows[0];
     const media = await db.query(
-      "select id from gift_media where draft_id=$1 order by created_at",
+      "select id,storage_path like '%.mp3' as audio from gift_media where draft_id=$1 order by created_at",
       [draft.id],
     );
     const form = draftSchema.parse(draft.content);
+    const songs = media.rows.filter((m) => m.audio);
+    form.tracks = form.tracks.filter(
+      (t) => t.id.length === 1 || songs.some((s) => s.id === t.id),
+    );
+    for (const song of songs)
+      if (!form.tracks.some((t) => t.id === song.id) && form.tracks.length < 3)
+        form.tracks.push({
+          id: song.id,
+          title: "Our song",
+          note: "",
+          dedicate: true,
+        });
+    if (form.music.length > 1 && !form.tracks.some((t) => t.id === form.music))
+      form.music = "0";
     form.photos = form.photos.filter((photo) =>
-      media.rows.some((m) => m.id === photo.id),
+      media.rows.some((m) => !m.audio && m.id === photo.id),
     );
     for (const m of media.rows)
-      if (!form.photos.some((photo) => m.id === photo.id))
+      if (!m.audio && !form.photos.some((photo) => m.id === photo.id))
         form.photos.push({ id: m.id, caption: "" });
     return {
       ...draft,
@@ -113,13 +128,22 @@ where d.id=$1 and d.owner_id=$2 and not d.locked and d.expires_at>now() and t.pu
       409,
     );
     const media = await db.query(
-      "select id from gift_media where draft_id=$1 and owner_id=$2",
+      "select id,storage_path like '%.mp3' as audio from gift_media where draft_id=$1 and owner_id=$2",
       [id, user.id],
+    );
+    requireThat(
+      validTracks(
+        f,
+        media.rows.filter((r) => r.audio).map((r) => r.id),
+        p.slug,
+      ),
+      "Invalid music selection.",
+      400,
     );
     const ids = f.photos.map((t) => t.id);
     requireThat(
       new Set(ids).size === ids.length &&
-        ids.every((i) => media.rows.some((r) => r.id === i)) &&
+        ids.every((i) => media.rows.some((r) => !r.audio && r.id === i)) &&
         ids.length <= Math.min(row.max_photos, limits().uploads),
       "Invalid photo selection.",
       400,
@@ -181,6 +205,13 @@ export function renderData(snapshot: GiftData, scope: string, expiry?: Date) {
   return {
     ...snapshot,
     expiresAt: expiry?.toISOString(),
+    music: snapshot.music?.map((src) =>
+      src.startsWith("/") ? src : signed(src, scope),
+    ),
+    songs: snapshot.songs?.map((s) => ({
+      ...s,
+      src: s.src.startsWith("/") ? s.src : signed(s.src, scope),
+    })),
     photos: snapshot.photos.map((id) =>
       id.startsWith("/") ? id : signed(id, scope),
     ),

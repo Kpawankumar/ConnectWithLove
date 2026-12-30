@@ -47,7 +47,7 @@ function fetchSaved() {
     loading = undefined;
   }));
 }
-function Favorite({ slug }: { slug: string }) {
+export function Favorite({ slug }: { slug: string }) {
   useEffect(() => {
     if (!loading) void fetchSaved().catch(() => undefined);
   }, []);
@@ -86,50 +86,71 @@ export function Artwork({
     <div className="art" style={{ backgroundColor: p.color }}>
       <Link prefetch={false} href={href}>
         <Image
-          sizes="(max-width: 720px) 92vw, (max-width: 1000px) 46vw, 420px"
+          unoptimized
+          loading={p.slug === "new-year" ? "eager" : "lazy"}
           src={p.thumbnail}
           width={600}
           height={520}
           alt={p.name}
         />
       </Link>
-      <Favorite slug={p.slug} />
     </div>
   );
 }
 export function Grid({ items }: { items: Product[] }) {
   return (
     <div className="grid3">
-      {items.map((p) => (
-        <article key={p.slug}>
-          <Artwork p={p} />
-          <div className="info">
-            <small>
-              {p.category} · {p.type}
-            </small>
-            <h3>
-              <Link prefetch={false} href={"/templates/" + p.slug}>
-                {p.name}
-              </Link>{" "}
-              <strong>₹{p.price}</strong>
-            </h3>
-            <p>{p.description}</p>
-            <div className="row">
-              <Link prefetch={false} className="btn outline" href={p.preview}>
-                <Play size={14} />
-                Live Demo
-              </Link>
-              <Link
-                prefetch={false}
-                className="btn"
-                href={"/customize/" + p.slug}
-              >
-                Customize
-              </Link>
+      {items
+        .filter(
+          (p) =>
+            p.slug !== "new-year-classic" ||
+            !items.some((x) => x.slug === "new-year"),
+        )
+        .map((p) => (
+          <article
+            key={p.slug}
+            className={p.slug === "new-year" ? "seasonal" : undefined}
+          >
+            <Artwork p={p} />
+            <div className="info">
+              <small>
+                {p.slug === "new-year" ? "Midnight collection" : p.category}
+              </small>
+              <h3>
+                <Link prefetch={false} href={"/templates/" + p.slug}>
+                  {p.slug === "new-year" ? "New Year 2027" : p.name}
+                </Link>{" "}
+                <strong>
+                  {p.classicPrice !== undefined
+                    ? "From ₹" + Math.min(p.classicPrice, p.price)
+                    : "₹" + p.price}
+                </strong>
+              </h3>
+              <p>
+                {p.classicPrice !== undefined
+                  ? "Count down together. Premium adds blooming roses, a flower portrait and a heart of love notes."
+                  : p.description}
+              </p>
+              <div className="row">
+                <Link prefetch={false} className="btn outline" href={p.preview}>
+                  <Play size={14} />
+                  Preview
+                </Link>
+                <Link
+                  prefetch={false}
+                  className="btn"
+                  href={
+                    (p.classicPrice !== undefined
+                      ? "/templates/"
+                      : "/customize/") + p.slug
+                  }
+                >
+                  Personalize
+                </Link>
+              </div>
             </div>
-          </div>
-        </article>
-      ))}
+          </article>
+        ))}
     </div>
   );
 }
@@ -144,8 +165,9 @@ export function Market({
 }) {
   const [failure, warn] = useState("");
   useEffect(() => {
-    void fetchSaved().catch((e) => warn(explain(e)));
-  }, []);
+    if (wishlist || items.length > 5)
+      void fetchSaved().catch((e) => warn(explain(e)));
+  }, [wishlist, items.length]);
   const params = useSearchParams(),
     path = usePathname(),
     saved = useSaved();
@@ -225,6 +247,21 @@ export function Market({
       </button>
     </>
   );
+  if (items.length <= 5)
+    return results.length ? (
+      <Grid items={results} />
+    ) : (
+      <div className="empty">
+        <p>
+          {wishlist
+            ? "No saved gifts from this collection."
+            : "No gifts match this selection."}
+        </p>
+        <Link className="pink" href="/templates">
+          See all gifts
+        </Link>
+      </div>
+    );
   return (
     <>
       {failure && <p role="alert">{failure}</p>}

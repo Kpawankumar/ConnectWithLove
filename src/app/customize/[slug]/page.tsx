@@ -7,7 +7,7 @@ export default async function Page({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params,
-    p = await published(slug);
+    p = await published(slug, { fresh: true });
   if (!p) notFound();
   return <Editor key={slug} product={p} />;
 }

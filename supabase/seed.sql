@@ -13,7 +13,9 @@ with catalog(code,slug,name,description,price,days,photos,occasions) as (values
   ('CWL012','friendship','Best Friend Forever','Relive the jokes, take a quiz and earn a friendship certificate.',9900,30,8,'Friendship'),
   ('CWL013','apology','Please Forgive Me','A gentle apology with room to respond at your own pace.',7900,30,3,'Apology'),
   ('CWL014','cinema','Cinematic Memories','Choose a viewer and explore chapters of your very own film.',29900,180,20,'Anniversary,Special Moments,Family'),
-  ('CWL015','wedding','Wedding Invitation','Open a floral invitation with ceremony times, directions and RSVP.',49900,180,15,'Wedding')
+  ('CWL015','wedding','Wedding Invitation','Open a floral invitation with ceremony times, directions and RSVP.',49900,180,15,'Wedding'),
+  ('CWL016','new-year','New Year 2027 · Premium','See your photos turn into flowers and love notes between a midnight countdown and fireworks.',24900,30,12,'New Year,Love'),
+  ('CWL017','new-year-classic','New Year 2027 · Classic','Count down together, revisit your year in photos and open a personal letter under the fireworks.',14900,30,6,'New Year,Love')
 ), inserted as (
 insert into templates(code,slug,name,description,published)
 select code,slug,name,description,true from catalog

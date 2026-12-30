@@ -18,46 +18,36 @@ for (const width of [360, 390, 768, 1440]) {
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width);
     await fits();
-    await button("Tap to open").click();
-    await button("Replay").click();
-    await button("Play music").click();
-    await button("Stop music").click();
-    await button("Tap to open your letter").click();
-    await page.getByRole("button", { name: /Seal it again/ }).click();
-    if (width < 1180) {
-      await button("Menu").click();
-      await page.keyboard.press("Escape");
-      await expect(button("Menu")).toBeFocused();
-      await button("Menu").click();
-      await page.getByRole("dialog").getByText("Explore Gifts").click();
-    } else await page.locator("nav").getByText("Explore Gifts").click();
-    await expect(page.locator("article")).toHaveCount(15);
-    await fits();
-    const search = page.getByRole("searchbox");
-    await search.fill("impossible");
-    await expect(page.getByText("No gifts match your search.")).toBeVisible();
-    await search.clear();
-    await search.pressSequentially("sunset");
-    await expect(page.locator("article")).toHaveCount(1);
-    await search.clear();
-    if (width < 1180) await button("Filters").click();
-    for (const [label, val] of [
-      ["All occasions", "Love"],
-      ["Any price", "49"],
-      ["Gift type", "Letter"],
-      ["Sort by", "Newest"],
-    ]) {
-      await page.getByRole("combobox", { name: label }).selectOption(val);
+    await expect(page.locator("header nav a")).toHaveText([
+      "How it works",
+      "Track order",
+    ]);
+    for (const path of ["/", "/templates"]) {
+      if (path !== "/") await page.goto(path);
+      await expect(page.locator("article h3 a")).toHaveText([
+        "New Year 2027",
+        "Secret Love Letter",
+        "Virtual Birthday Cake",
+        "Our Love Story",
+      ]);
+      await expect(page.locator("article .btn")).toHaveText(
+        Array(4).fill(["Preview", "Personalize"]).flat(),
+      );
+      await expect(page.getByRole("searchbox")).toHaveCount(0);
+      await expect(page.locator("article img")).toHaveCount(4);
+      await fits();
     }
-    if (width < 1180) await button("Show 1 gifts").click();
-    await expect(page).not.toHaveURL(/q=sunset/);
-    await page.reload();
-    await expect(page.locator("article")).toHaveCount(1);
-    await button("Save to wishlist").click();
-    await expect(button("Remove from wishlist")).toBeVisible();
-    await page.locator("header").getByLabel("Wishlist").click();
-    await expect(page.locator("article")).toHaveCount(1);
-    await page.getByText("Customize", { exact: true }).click();
+    await page.locator("article").first().getByText("Personalize").click();
+    await expect(page.locator(".editions strong")).toHaveText(["₹149", "₹249"]);
+    await fits();
+    await page.getByRole("link", { name: "Personalize Premium" }).click();
+    await expect(page.getByLabel("Recipient’s name")).toBeVisible();
+    await page.goto("/");
+    await page
+      .locator("article")
+      .filter({ hasText: "Secret Love Letter" })
+      .getByText("Personalize")
+      .click();
     await button("Continue").click();
     await expect(page.getByText("Please enter a name.")).toBeVisible();
     await page.getByLabel("Recipient’s name").fill("Asha");
@@ -129,25 +119,17 @@ test("Reduced motion and accessibility", async ({ page }) => {
   }
 });
 
-test("Occasion links, albums, clearing and price order", async ({ page }) => {
-  await page.goto("/");
-  await page.locator("#occasions").getByText("Anniversary").click();
-  await expect(page.locator("article")).toHaveCount(4);
+test("Curated anniversary gifts, album and FAQ", async ({ page }) => {
+  await page.goto("/categories/anniversary");
+  await expect(page.locator("article")).toHaveCount(2);
   await page
     .locator("article")
     .filter({ hasText: "Our Love Story" })
-    .getByText("Live Demo")
+    .getByText("Preview")
     .click();
   await page.getByText("Follow our story").click();
   await page.getByRole("button", { name: "Next photo" }).click();
   await expect(page.getByText(/Another year of reaching/)).toBeVisible();
-  await page.goto("/templates?price=49");
-  await page.getByRole("button", { name: "Clear filters" }).click();
-  await expect(page.locator("article")).toHaveCount(15);
-  await page.getByLabel("Sort by").selectOption("Price: high to low");
-  await expect(page.locator("article strong").first()).toHaveText("₹499");
-  await page.getByLabel("Sort by").selectOption("Price: low to high");
-  await expect(page.locator("article strong").first()).toHaveText("₹49");
   await page.goto("/faq");
   await page.getByText("Can I edit a gift?").click();
   await expect(page.getByText(/Use Edit/)).toBeVisible();

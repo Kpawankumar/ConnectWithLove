@@ -43,10 +43,49 @@ export async function GET(
     } else {
       const gift = await accessGift(media.token);
       requireThat(
-        gift.draft_id === media.draft_id && gift.snapshot.photos.includes(id),
+        gift.draft_id === media.draft_id &&
+          (gift.snapshot.photos.includes(id) ||
+            gift.snapshot.music?.includes(id) ||
+            gift.snapshot.songs?.some(
+              (song: { src: string }) => song.src === id,
+            )),
       );
     }
-    return new Response(new Uint8Array(await readMedia(media.storage_path)), {
+    const body = new Uint8Array(await readMedia(media.storage_path));
+    if (media.storage_path.endsWith(".mp3")) {
+      const meta = {
+        ...headers,
+        "Content-Type": "audio/mpeg",
+        "Accept-Ranges": "bytes",
+      };
+      const range = req.headers.get("range");
+      if (!range)
+        return new Response(body, {
+          headers: { ...meta, "Content-Length": String(body.length) },
+        });
+      const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+      const start = match?.[1]
+        ? Number(match[1])
+        : Math.max(0, body.length - Number(match?.[2]));
+      const end =
+        match?.[1] && match[2]
+          ? Math.min(body.length - 1, Number(match[2]))
+          : body.length - 1;
+      if (!match || start > end)
+        return new Response(null, {
+          status: 416,
+          headers: { ...meta, "Content-Range": "bytes */" + body.length },
+        });
+      return new Response(body.subarray(start, end + 1), {
+        status: 206,
+        headers: {
+          ...meta,
+          "Content-Length": String(end - start + 1),
+          "Content-Range": "bytes " + start + "-" + end + "/" + body.length,
+        },
+      });
+    }
+    return new Response(body, {
       headers: { ...headers, "Content-Type": "image/webp" },
     });
   } catch {

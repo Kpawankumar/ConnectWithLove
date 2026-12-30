@@ -1,11 +1,9 @@
-import { guidePaths, guides } from "@/config/landing";
 import { publicBusiness } from "@/server/business";
 import { connection } from "next/server";
 import localFont from "next/font/local";
 import "./globals.css";
+import "./collection.css";
 import Link from "next/link";
-import { Heart, Menu, Package, Gift, Sparkles } from "lucide-react";
-import { Sheet } from "@/components/ui/sheet";
 import { site } from "@/config/site";
 const display = localFont({
   variable: "--display",
@@ -74,36 +72,20 @@ export default async function Layout({
         <a className="sr-only focus:not-sr-only" href="#main">
           Skip to content
         </a>
-        <div className="notice">
-          <Sparkles size={14} />
-          {c.maintenance
-            ? "Store maintenance · checkout paused"
-            : c.announcement}
-          <Sparkles size={14} />
-        </div>
+        {(c.maintenance ||
+          (c.announcement &&
+            c.announcement !==
+              "Personalized digital surprises · Free live previews")) && (
+          <div className="notice">
+            {c.maintenance
+              ? "Store maintenance · checkout paused"
+              : c.announcement}
+          </div>
+        )}
         <header>
           <div className="wrap bar">
             <Brand name={c.name} />
             <nav>{links(site.nav)}</nav>
-            <div className="actions">
-              <Link aria-label="Wishlist" href="/wishlist">
-                <Heart size={21} />
-              </Link>
-              <Link href="/account" className="order">
-                <Package size={18} />
-                My account
-              </Link>
-              <Link className="btn small" href="/templates">
-                <Gift size={17} />
-                Explore Gifts
-              </Link>
-              <Sheet title="Menu" trigger={<Menu />} className="hamburger">
-                <div className="stack">
-                  {links(site.nav)}
-                  {links(site.support)}
-                </div>
-              </Sheet>
-            </div>
           </div>
         </header>
         <main id="main">{children}</main>
@@ -123,13 +105,10 @@ export default async function Layout({
             </div>
             {Object.entries({
               Explore: {
+                "All gifts": "/templates",
                 ...site.nav,
-                ...Object.fromEntries(
-                  guidePaths.map((k) => [
-                    guides[k].category + " gifts",
-                    "/" + k,
-                  ]),
-                ),
+                Pricing: "/pricing",
+                About: "/about",
               },
               Support: site.support,
               Policies: site.policies,

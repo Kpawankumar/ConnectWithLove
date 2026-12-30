@@ -15,18 +15,12 @@ export const site = {
     },
   },
   nav: {
-    Home: "/",
-    "Explore Gifts": "/templates",
-    Occasions: "/#occasions",
-    "How It Works": "/how-it-works",
-    Pricing: "/pricing",
-    About: "/about",
+    "How it works": "/how-it-works",
+    "Track order": "/track-order",
   },
   support: {
     "My account": "/account",
-    "Track order": "/track-order",
-    "My Orders": "/account/orders",
-    Wishlist: "/wishlist",
+    "My orders": "/account/orders",
     "Custom request": "/custom-request",
     FAQ: "/faq",
     Contact: "/contact",
@@ -41,6 +35,7 @@ export const site = {
   },
 };
 export const occasions = [
+  "New Year",
   "Birthday",
   "Anniversary",
   "Love",

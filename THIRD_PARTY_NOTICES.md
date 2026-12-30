@@ -2,6 +2,10 @@
 
 Installed runtime dependency notices, including optional packages present on the Windows build machine. Versions and source tarballs are locked in package-lock.json. Native tools and node_modules are not distributed in this repository. Preserve the applicable platform notices on deployment. The adapted shadcn/ui input is covered by [the shadcn MIT notice](docs/SHADCN-LICENSE.txt). See [asset inventory](docs/ASSET_LICENSES.md) for fonts, icons and demo materials.
 
+## New Year graphics
+
+[Particle Rose Bouquet by Arpita Tech AI](https://github.com/Argupta99/creative-code-reels/tree/main/particle-rose-bouquet) (ISC) and Three.js 0.169.0 (MIT) are covered in the [distributed notices](public/new-year-notices.txt). The heart sequence was written for ConnectWithLove using the [Love Heart project](https://github.com/Argupta99/creative-code-reels/tree/main/love-heart-td) as a visual reference.
+
 ## [@fontsource-variable/playfair-display 5.3.1](https://www.npmjs.com/package/@fontsource-variable/playfair-display/v/5.3.1) · OFL-1.1
 
 ~~~text

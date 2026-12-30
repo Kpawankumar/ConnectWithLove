@@ -1,3 +1,4 @@
+import { audioBytes } from "@/templates/draft";
 import { revalidateTag } from "next/cache";
 import { limits } from "@/server/limits";
 import { admin, changeAdmin } from "@/server/admin";
@@ -50,7 +51,9 @@ async function handle(req: Request, op: string) {
         (op === "submit"
           ? limits().imageBytes + 8192
           : op === "upload"
-            ? limits().imageBytes
+            ? req.headers.get("content-type") === "audio/mpeg"
+              ? audioBytes
+              : limits().imageBytes
             : 180000),
     "Request too large or empty.",
     413,
